@@ -347,11 +347,7 @@ class AjustesWeb extends Page implements HasForms
                                                     ->placeholder('Elige la red')
                                                     ->native(false)
                                                     ->required(),
-                                                TextInput::make('url')
-                                                    ->label('Enlace al perfil')
-                                                    ->placeholder('https://instagram.com/exitstudio')
-                                                    ->url()
-                                                    ->required(),
+                                                Fields::enlacePerfil(),
                                             ])
                                             ->columns(2)
                                             ->reorderable()

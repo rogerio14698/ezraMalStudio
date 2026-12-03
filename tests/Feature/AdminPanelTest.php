@@ -193,6 +193,29 @@ class AdminPanelTest extends TestCase
         $this->assertDatabaseCount('navs', 0);
     }
 
+    public function test_las_redes_sociales_se_guardan_sin_https_y_salen_en_el_pie(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(AjustesWeb::class)
+            ->fillForm([
+                'header.title' => 'Portada',
+                'footer.title' => 'ExitStudio',
+                'footer.redes' => [['red' => 'instagram', 'url' => 'instagram.com/exitstudio']],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('https://instagram.com/exitstudio', Footer::sole()->redes[0]['url']);
+
+        $this->get('/')->assertSee('href="https://instagram.com/exitstudio"', false);
+
+        Livewire::test(AjustesWeb::class)
+            ->fillForm(['footer.redes' => [['red' => 'instagram', 'url' => 'no es un enlace']]])
+            ->call('save')
+            ->assertHasFormErrors(['footer.redes.0.url']);
+    }
+
     public function test_la_pagina_seo_edita_el_arbol_completo(): void
     {
         $this->actingAs($this->admin());

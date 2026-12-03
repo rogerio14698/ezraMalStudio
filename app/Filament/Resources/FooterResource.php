@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\FooterResource\Pages;
+use App\Filament\Support\Fields;
 use App\Models\CMSPaginas\Footer;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
@@ -110,11 +111,7 @@ class FooterResource extends Resource
                                 ->placeholder('Elige la red')
                                 ->native(false)
                                 ->required(),
-                            TextInput::make('url')
-                                ->label('Enlace al perfil')
-                                ->placeholder('https://instagram.com/exitstudio')
-                                ->url()
-                                ->required(),
+                            Fields::enlacePerfil(),
                         ])
                         ->columns(2)
                         ->reorderable()

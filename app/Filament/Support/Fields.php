@@ -47,6 +47,40 @@ final class Fields
             });
     }
 
+    /** Añade https:// si el enlace se escribió sin protocolo (instagram.com/estudio). */
+    public static function normalizarUrl(?string $url): ?string
+    {
+        $url = trim((string) $url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        return preg_match('#^[a-z][a-z0-9+.-]*://#i', $url) ? $url : 'https://'.ltrim($url, '/');
+    }
+
+    /** Enlace a un perfil: admite "instagram.com/estudio" y lo guarda como URL completa. */
+    public static function enlacePerfil(string $name = 'url'): TextInput
+    {
+        return TextInput::make($name)
+            ->label('Enlace al perfil')
+            ->placeholder('https://instagram.com/exitstudio')
+            ->helperText('Copia el enlace del perfil. Si no empieza por https://, se añade solo.')
+            ->required()
+            ->maxLength(255)
+            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                $url = self::normalizarUrl((string) $value);
+                $host = (string) parse_url((string) $url, PHP_URL_HOST);
+
+                if (! in_array(parse_url((string) $url, PHP_URL_SCHEME), ['http', 'https'], true)
+                    || ! str_contains($host, '.')
+                    || filter_var($url, FILTER_VALIDATE_URL) === false) {
+                    $fail('Escribe el enlace completo del perfil, por ejemplo https://instagram.com/exitstudio.');
+                }
+            })
+            ->dehydrateStateUsing(fn (?string $state) => self::normalizarUrl($state));
+    }
+
     public static function slug(string $placeholder = 'taller-de-oleo-para-adultos'): TextInput
     {
         return TextInput::make('slug')

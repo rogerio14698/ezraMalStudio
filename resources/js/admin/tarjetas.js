@@ -5,14 +5,19 @@
 //   - Tres plantillas y varios formatos (redes e imprenta) con vista previa en vivo.
 //   - Colores: paleta de la marca por defecto, editables con selector libre.
 //   - Elementos añadidos a mano (texto, imagen, rectángulo, círculo, línea) sobre la tarjeta.
+//   - Lienzo en blanco opcional: se parte solo del fondo y se añaden las piezas con una checklist.
 //   - Exporta a PNG a tamaño real (imprenta a 300 ppp).
 //   - La composición se guarda en el servidor (Livewire: TarjetaPromocional::guardar).
 //
 // Se inicia desde resources/views/filament/pages/tarjeta-promocional.blade.php
 // con window.iniciarTarjetas(raiz, configuracion, guardar).
 // =====================================================================
-import { Canvas, Circle, FabricImage, Rect, Textbox, filters } from 'fabric';
+import { Canvas, Circle, FabricImage, FabricObject, Rect, Textbox, filters } from 'fabric';
 import QRCode from 'qrcode';
+
+// Fabric 7 coloca los objetos por su centro. Todo este editor (diseños, imán, guardado) razona
+// con la esquina superior izquierda, así que se fija como origen para todos los objetos.
+Object.assign(FabricObject.ownDefaults, { originX: 'left', originY: 'top' });
 
 // Imprenta: 1 mm = 5,9055 px lógicos; al exportar se duplica → 300 ppp.
 const PX_POR_MM = 300 / 25.4 / 2;
@@ -33,6 +38,19 @@ const PLANTILLAS = [
     { id: 'foto', nombre: 'Foto completa', texto: 'La foto ocupa toda la tarjeta y el texto va en una franja de color.' },
     { id: 'dividida', nombre: 'Dividida', texto: 'Foto arriba y bloque de color con el texto debajo.' },
     { id: 'tipografica', nombre: 'Tipográfica', texto: 'Fondo de color, título grande y la foto como recuadro.' },
+];
+
+// Piezas de la tarjeta que se pueden mostrar u ocultar desde la lista "Elementos" (el fondo siempre está).
+const ELEMENTOS = [
+    ['foto', 'Foto'],
+    ['zona', 'Franja de color'],
+    ['logo', 'Logo'],
+    ['etiqueta', 'Etiqueta'],
+    ['titulo', 'Título'],
+    ['linea1', 'Fecha u horario'],
+    ['linea2', 'Precio / plazas'],
+    ['url', 'Dirección web'],
+    ['qr', 'Código QR'],
 ];
 
 // Combinaciones con contraste AA según AGENTS.md §5.
@@ -89,8 +107,11 @@ export function iniciarTarjetas(raiz, config, guardar) {
         foto: config.fotos.some((f) => f.id === guardado.foto) ? guardado.foto : config.fotos[0]?.id ?? null,
         overrides: guardado.overrides || {},
         extras: guardado.extras || {}, // elementos añadidos a mano, por formato
+        // null = se ven todas las piezas; una lista = solo esas (lienzo en blanco + checklist).
+        visibles: Array.isArray(guardado.visibles) ? guardado.visibles.filter((n) => ELEMENTOS.some(([id]) => id === n)) : null,
         fotoSubida: null,
     };
+    const esVisible = (nombre) => estado.visibles === null || estado.visibles.includes(nombre);
     let seleccionPendiente = null;
 
     const lienzoEl = $('[data-lienzo]');
@@ -314,6 +335,11 @@ export function iniciarTarjetas(raiz, config, guardar) {
         objetos.push(...extras);
 
         if (mia !== secuencia) return; // llegó una reconstrucción más reciente
+
+        // Lienzo en blanco: solo quedan el fondo, las piezas marcadas y los elementos añadidos a mano.
+        const visibles = objetos.filter((o) => o.name === 'fondo' || esExtra(o) || esVisible(o.name));
+        objetos.length = 0;
+        objetos.push(...visibles);
 
         // Posiciones movidas por el usuario
         const guardadas = overridesActuales();
@@ -541,11 +567,12 @@ export function iniciarTarjetas(raiz, config, guardar) {
             if (natural < necesario * 0.85) {
                 lista.push(['alto', 'Foto de baja resolución', `La foto es de baja resolución para este formato: tiene ${natural} px de ancho y haría falta ≈ ${necesario} px. Se verá borrosa; usa una foto más grande.`]);
             }
-        } else if (!fotoActual()) {
+        } else if (!fotoActual() && esVisible('foto')) {
             lista.push(['medio', 'Sin foto', 'Este taller no tiene foto. Elige otra en "Foto" o súbela desde tu equipo.']);
         }
 
         const lg = logoUrl();
+        if (!esVisible('logo')) lg.modo = 'ninguno';
         if (lg.modo === 'texto') lista.push(['medio', 'Todavía no hay logo', 'Todavía no hay logo: se usa el nombre como texto. Sube un PNG transparente en Ajustes de la web → Marca.']);
         if (lg.modo?.startsWith('tinte')) lista.push(['bajo', 'Logo teñido automáticamente', 'No hay versión clara/oscura del logo: se ha teñido automáticamente. Sube las dos versiones en Ajustes de la web → Marca para un resultado más fiel.']);
         if (contraste(estado.colores.qrDark, estado.colores.qrLight) < 4) lista.push(['alto', 'QR con poco contraste', 'El QR tiene poco contraste y puede no leerse. Usa un color oscuro sobre uno claro.']);
@@ -635,6 +662,7 @@ export function iniciarTarjetas(raiz, config, guardar) {
             b.disabled = horizontal;
         });
         $('[data-plantilla-nota]').hidden = !horizontal;
+        actualizarChecklist();
     }
 
     // Textos
@@ -745,6 +773,55 @@ export function iniciarTarjetas(raiz, config, guardar) {
         reconstruir();
     });
 
+    // Elementos: lienzo en blanco y checklist de piezas
+    const listaElementos = $('[data-checklist]');
+    ELEMENTOS.forEach(([id, etiqueta]) => {
+        const li = document.createElement('li');
+        li.dataset.elemento = id;
+        const label = document.createElement('label');
+        label.className = 'tarjeta-campo tarjeta-campo--check';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.dataset.check = id;
+        input.addEventListener('change', () => {
+            const actuales = estado.visibles ?? ELEMENTOS.map(([n]) => n);
+            estado.visibles = input.checked ? [...actuales, id] : actuales.filter((n) => n !== id);
+            if (input.checked) seleccionPendiente = id;
+            actualizarChecklist();
+            reconstruir();
+            marcarSinGuardar();
+        });
+        const span = document.createElement('span');
+        span.textContent = etiqueta;
+        label.append(input, span);
+        li.appendChild(label);
+        listaElementos.appendChild(li);
+    });
+    function actualizarChecklist() {
+        const d = disposicion(formato());
+        $$('[data-check]').forEach((i) => (i.checked = esVisible(i.dataset.check)));
+        // En "tipográfica" el fondo ya es el color de la tarjeta: no hay franja aparte.
+        $('[data-elemento="zona"]').hidden = estado.plantilla === 'tipografica' && !d.horizontal;
+        $('[data-accion="blanco"]').disabled = estado.visibles?.length === 0;
+        $('[data-accion="todo"]').disabled = estado.visibles === null;
+        $('[data-checklist-estado]').textContent = estado.visibles === null
+            ? 'Se muestran todas las piezas.'
+            : `${estado.visibles.length} de ${ELEMENTOS.length} piezas en la tarjeta.`;
+    }
+    $('[data-accion="blanco"]').addEventListener('click', () => {
+        estado.visibles = [];
+        canvas.discardActiveObject();
+        actualizarChecklist();
+        reconstruir();
+        marcarSinGuardar();
+    });
+    $('[data-accion="todo"]').addEventListener('click', () => {
+        estado.visibles = null;
+        actualizarChecklist();
+        reconstruir();
+        marcarSinGuardar();
+    });
+
     // Reorganizar
     $('[data-accion="reorganizar"]').addEventListener('click', () => {
         delete estado.overrides[claveOverrides()];
@@ -791,6 +868,7 @@ export function iniciarTarjetas(raiz, config, guardar) {
                 logo: estado.logo,
                 foto: estado.foto === 'subida' ? config.fotos[0]?.id ?? null : estado.foto,
                 overrides: estado.overrides,
+                visibles: estado.visibles,
                 // Las imágenes añadidas viven solo en este navegador (enlace temporal): no se guardan.
                 extras: Object.fromEntries(Object.entries(estado.extras).map(([k, v]) => [k, v.filter((e) => e.tipo !== 'imagen')])),
             });

@@ -397,6 +397,31 @@
             gap: .5rem;
         }
 
+        .tarjeta-checklist {
+            display: grid;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .tarjeta-checklist li {
+            border-top: 1px solid rgba(var(--gray-500), .2);
+        }
+
+        .tarjeta-checklist li[hidden] {
+            display: none;
+        }
+
+        .tarjeta-checklist .tarjeta-campo--check {
+            min-height: 2.75rem;
+            cursor: pointer;
+        }
+
+        .tarjeta-checklist input[type=checkbox] {
+            width: 1.125rem;
+            height: 1.125rem;
+        }
+
         .tarjeta-plantillas {
             display: grid;
             gap: .5rem;
@@ -630,6 +655,22 @@
                 </details>
 
                 <details class="tarjeta-sec" name="tarjeta-ajustes" open>
+                    <summary>Elementos</summary>
+                    <div class="tarjeta-sec-contenido">
+                        <p class="tarjeta-ayuda" style="margin: 0;">Deja el lienzo en blanco y ve marcando las piezas
+                            que quieres en la tarjeta. Cada una aparece en su sitio y luego puedes moverla.</p>
+                        <div class="tarjeta-acciones-fila">
+                            <x-filament::button color="gray" size="sm" type="button" data-accion="blanco">Empezar en
+                                blanco</x-filament::button>
+                            <x-filament::button color="gray" outlined size="sm" type="button"
+                                data-accion="todo">Mostrar todo</x-filament::button>
+                        </div>
+                        <ul class="tarjeta-checklist" data-checklist></ul>
+                        <span class="tarjeta-estado" data-checklist-estado role="status"></span>
+                    </div>
+                </details>
+
+                <details class="tarjeta-sec" name="tarjeta-ajustes">
                     <summary>Formato y plantilla</summary>
                     <div class="tarjeta-sec-contenido">
                         <label class="tarjeta-campo">

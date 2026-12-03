@@ -4,13 +4,19 @@ namespace Tests\Feature;
 
 use App\Enums\EstadoContacto;
 use App\Filament\Pages\AjustesSeo;
+use App\Filament\Pages\AjustesWeb;
 use App\Filament\Pages\Mediateca;
+use App\Filament\Pages\Seo;
 use App\Filament\Resources;
 use App\Filament\Resources\GaleriaColeccionResource\Pages\EditGaleriaColeccion;
 use App\Filament\Resources\GaleriaColeccionResource\RelationManagers\ElementosRelationManager;
 use App\Models\Contacto\ContactMessage;
+use App\Models\CMSPaginas\Footer;
+use App\Models\CMSPaginas\Header;
+use App\Models\CMSPaginas\Nav;
 use App\Models\Galerias\Galeria;
 use App\Models\Galerias\GaleriaColeccion;
+use App\Models\SEO\SeoPage;
 use App\Models\SEO\SeoSetting;
 use App\Models\User;
 use Filament\Tables\Actions\CreateAction;
@@ -139,6 +145,80 @@ class AdminPanelTest extends TestCase
             ->assertOk()
             ->assertSee('Bodegón visible')
             ->assertSee('WEBP ×3');
+    }
+
+    public function test_ajustes_de_la_web_guardan_marca_portada_menu_y_pie(): void
+    {
+        Storage::fake(config('media.disk'));
+        $this->actingAs($this->admin());
+        $this->get(AjustesWeb::getUrl())->assertOk();
+
+        Livewire::test(AjustesWeb::class)
+            ->fillForm([
+                'header.title' => 'Pinta *sin miedo*',
+                'header.logo' => UploadedFile::fake()->image('logo.png', 200, 80),
+                'header.favicon' => UploadedFile::fake()->image('fav.png', 64, 64),
+                'footer.title' => 'ExitStudio',
+                'footer.phone' => '665 711 759',
+                'menu' => [['label' => 'Talleres', 'url' => '#talleres', 'location' => 'header', 'is_active' => true]],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $header = Header::sole();
+        $this->assertSame('Pinta *sin miedo*', $header->title);
+        $this->assertNotNull($header->logo);
+        $this->assertNotNull($header->favicon);
+        $this->assertSame('665 711 759', Footer::sole()->phone);
+        $this->assertSame(['Talleres'], Nav::pluck('label')->all());
+
+        $this->get('/')
+            ->assertSee('<em>sin miedo</em>', false)
+            ->assertSee('wa.me/34665711759', false)
+            ->assertSee('navbar__logo', false)
+            ->assertSee(Storage::disk(config('media.disk'))->url($header->favicon), false);
+
+        // Quitar un enlace del repetidor lo borra de la tabla.
+        Livewire::test(AjustesWeb::class)->fillForm(['menu' => []])->call('save');
+        $this->assertDatabaseCount('navs', 0);
+    }
+
+    public function test_la_pagina_seo_edita_el_arbol_completo(): void
+    {
+        $this->actingAs($this->admin());
+
+        Header::create(['title' => 'Portada']);
+        Footer::create(['title' => 'ExitStudio']);
+        $coleccion = GaleriaColeccion::create(['titulo' => 'Óleo 2026']);
+        $foto = Galeria::create(['coleccion_id' => $coleccion->id, 'tipo' => 'imagen', 'image' => 'galeria/foto.jpg', 'alt_text' => 'Antes']);
+
+        $this->get(Seo::getUrl())->assertOk()->assertSee('Óleo 2026');
+
+        Livewire::test(Seo::class)
+            ->fillForm([
+                'global.site_name' => 'ExitStudio',
+                'global.default_title' => 'Estudio de pintura',
+                'header.seo_title' => 'SEO cabecera',
+                'footer.seo_description' => 'SEO pie',
+                'paginas.galeria.meta_title' => 'Galería de obras',
+                "colecciones.{$coleccion->id}.seo_title" => 'Colección óleo',
+                "fotos.{$foto->id}.alt_text" => 'Bodegón al óleo',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Estudio de pintura', SeoSetting::current()->default_title);
+        $this->assertSame('SEO cabecera', Header::sole()->seo_title);
+        $this->assertSame('SEO pie', Footer::sole()->seo_description);
+        $this->assertSame('Galería de obras', SeoPage::forKey('galeria')->meta_title);
+        $this->assertNull(SeoPage::forKey('home'));
+        $this->assertSame('Colección óleo', $coleccion->fresh()->seo_title);
+        $this->assertSame('Bodegón al óleo', $foto->fresh()->alt_text);
+
+        // El SEO de la cabecera es el respaldo de la portada.
+        $this->get('/')->assertSee('<title>SEO cabecera', false);
+        Header::query()->update(['seo_title' => 'Título de portada']);
+        $this->get('/')->assertSee('Título de portada', false);
     }
 
     public function test_ajustes_seo_validan_el_id_de_google_ads(): void

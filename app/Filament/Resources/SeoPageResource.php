@@ -36,6 +36,12 @@ class SeoPageResource extends Resource
 
     protected static ?string $pluralModelLabel = 'SEO por página';
 
+    /** Se edita desde SEO → SEO (página Seo). */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([

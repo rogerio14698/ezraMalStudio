@@ -4,10 +4,12 @@ namespace App\View\Composers;
 
 use App\Filament\Resources\FooterResource;
 use App\Models\CMSPaginas\Footer;
+use App\Models\CMSPaginas\Header;
 use App\Models\CMSPaginas\Nav;
 use App\Models\SEO\SeoPage;
 use App\Models\SEO\SeoSetting;
 use App\Support\Media;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
@@ -35,23 +37,31 @@ class SiteComposer
         try {
             $seo = SeoSetting::current();
             $footer = Footer::current();
+            $header = Header::current();
             $pagina = SeoPage::forKey($view->getData()['seoKey'] ?? 'home');
             $menu = Nav::query()->menu('header')->get();
         } catch (\Throwable $e) {
             Log::error('No se pudieron cargar los datos globales del layout', ['error' => $e->getMessage()]);
             $seo = new SeoSetting(['site_name' => config('app.name')]);
-            $footer = $pagina = null;
+            $footer = $header = $pagina = null;
             $menu = collect();
         }
 
+        // SEO de la cabecera/pie como respaldo del SEO de la portada/contacto.
+        $respaldo = match ($view->getData()['seoKey'] ?? 'home') {
+            'home' => $header,
+            'contacto' => $footer,
+            default => null,
+        };
+
         $view->with([
-            'estudio' => $this->estudio($footer),
+            'estudio' => $this->estudio($footer, $header),
             'menu' => $menu->isEmpty() ? self::MENU_DEMO : $menu->map(fn (Nav $nav) => [
                 'texto' => $nav->label,
                 'href' => $nav->url,
                 'nueva' => $nav->open_in_new_tab,
             ])->all(),
-            'meta' => $this->meta($seo, $pagina),
+            'meta' => $this->meta($seo, $pagina, $respaldo),
             'tracking' => [
                 'ads_id' => $seo->googleAdsConversionId(),
                 'ga_id' => $seo->googleAnalyticsId(),
@@ -63,7 +73,7 @@ class SiteComposer
         ]);
     }
 
-    private function estudio(?Footer $footer): array
+    private function estudio(?Footer $footer, ?Header $header = null): array
     {
         $redes = collect($footer?->redes ?? [])
             ->filter(fn ($red) => filled($red['url'] ?? null))
@@ -80,6 +90,8 @@ class SiteComposer
             'email' => $footer?->email ?: config('mail.from.address'),
             'telefono' => $footer?->phone,
             'whatsapp' => $this->whatsapp($footer?->phone),
+            'logo' => Media::url($header?->logo),
+            'favicon' => Media::url($header?->favicon),
             'copyright' => $footer?->copyright,
             'redes' => $redes ?: [
                 ['nombre' => 'Instagram', 'url' => '#'],
@@ -108,11 +120,11 @@ class SiteComposer
         return 'https://wa.me/'.$digits.'?text='.rawurlencode('Hola, me gustaría información sobre las clases.');
     }
 
-    private function meta(SeoSetting $seo, ?SeoPage $pagina): array
+    private function meta(SeoSetting $seo, ?SeoPage $pagina, ?Model $respaldo = null): array
     {
         return [
-            'title' => $seo->fullTitle($pagina?->meta_title),
-            'description' => $pagina?->meta_description ?: $seo->default_description
+            'title' => $seo->fullTitle($pagina?->meta_title ?: $respaldo?->seo_title),
+            'description' => $pagina?->meta_description ?: $respaldo?->seo_description ?: $seo->default_description
                 ?: 'Estudio de artes plásticas: óleo, acuarela, acrílico y técnica mixta para adultos e infancias.',
             'keywords' => $pagina?->meta_keywords ?: $seo->default_keywords,
             'robots' => $pagina && ! $pagina->is_indexable ? 'noindex, follow' : ($seo->robots ?: 'index, follow'),

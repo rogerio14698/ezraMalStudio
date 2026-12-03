@@ -35,7 +35,8 @@
         <div class="hero__content" data-enter>
             <span class="eyebrow">{{ $hero['etiqueta'] }}</span>
             <h1 class="hero__title" id="hero-titulo">
-                {{ $hero['titulo'] }}
+                {{-- *texto* entre asteriscos = cursiva roja (se escribe así en el panel) --}}
+                {!! preg_replace('/\*(.+?)\*/u', '<em>$1</em>', e($hero['titulo'])) !!}
                 @if ($hero['titulo_destacado'])
                     <em>{{ $hero['titulo_destacado'] }}</em>
                 @endif

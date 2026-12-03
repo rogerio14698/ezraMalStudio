@@ -25,6 +25,8 @@ class Footer extends Model
         'redes',
         'horario',
         'copyright',
+        'seo_title',
+        'seo_description',
     ];
 
     protected function casts(): array

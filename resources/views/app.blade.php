@@ -50,9 +50,14 @@
         href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
         rel="stylesheet">
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" href="{{ $estudio['favicon'] ?: asset('favicon.ico') }}">
 
-    {{-- ===== Assets compilados por Vite (Tailwind + SCSS + JS) ===== --}}
+    {{-- ===== Assets compilados por Vite (Tailwind + SCSS + JS) =====
+         En local cada petición añade ?v=<hora> a los assets para que el navegador
+         nunca use un CSS/JS antiguo mientras pruebas. En producción se usa la caché normal. --}}
+    @if (app()->isLocal())
+        @php(\Illuminate\Support\Facades\Vite::createAssetPathsUsing(fn (string $path, ?bool $secure = null) => asset($path, $secure) . '?v=' . time()))
+    @endif
     @vite(['resources/css/app.css', 'resources/sass/app.scss', 'resources/js/app.js'])
 
     {{--

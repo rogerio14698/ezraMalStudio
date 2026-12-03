@@ -34,6 +34,13 @@
         letter-spacing: 0.04em;
     }
 
+    &__logo {
+        width: auto;
+        max-width: 160px;
+        height: 36px;
+        object-fit: contain;
+    }
+
     &__brand-dot {
         width: 14px;
         height: 14px;
@@ -81,13 +88,9 @@
     }
 
     &__phone {
-        gap: 0.4rem;
         font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
         white-space: nowrap;
-    }
-
-    &__phone-icon {
-        flex: none;
     }
 
     // Botón hamburguesa (solo móvil)

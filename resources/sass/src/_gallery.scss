@@ -126,26 +126,29 @@
 }
 
 // ======================= Visor de imágenes (modules/lightbox.js) =======================
+// Pantalla completa fija: barra arriba, imagen en el centro (siempre contenida en el
+// espacio libre, nunca se sale) y pie de foto abajo. Un clic fuera de la imagen cierra.
 html.has-lightbox {
     overflow: hidden;
 }
 
 .lightbox {
-    width: 100vw;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     max-width: none;
-    height: 100dvh;
     max-height: none;
     margin: 0;
     padding: 0;
     border: 0;
+    overflow: hidden;
     background-color: rgba($color-ink, 0.96);
     color: $color-white;
 
     &[open] {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-rows: auto minmax(0, 1fr) auto;
-        align-items: center;
+        display: flex;
+        flex-direction: column;
     }
 
     &::backdrop {
@@ -153,11 +156,12 @@ html.has-lightbox {
     }
 
     &__bar {
-        grid-column: 1 / -1;
+        flex: none;
         display: flex;
         align-items: center;
         gap: 1rem;
-        padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+        padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.5rem
+            max(1.25rem, env(safe-area-inset-left));
     }
 
     &__count {
@@ -177,13 +181,12 @@ html.has-lightbox {
     }
 
     &__btn {
+        flex: none;
         display: grid;
         place-items: center;
         width: 48px;
         height: 48px;
         border-radius: 50%;
-        font-size: 2rem;
-        line-height: 1;
         color: $color-white;
         transition: background-color 0.2s ease;
 
@@ -196,50 +199,23 @@ html.has-lightbox {
         }
     }
 
-    &__nav {
-        grid-row: 2;
-        margin-inline: 0.75rem;
-
-        &--prev {
-            grid-column: 1;
-        }
-
-        &--next {
-            grid-column: 3;
-        }
-
-        // En móvil los botones flotan sobre la imagen y se usa también el deslizamiento
-        @media (max-width: 640px) {
-            position: absolute;
-            top: 50%;
-            z-index: 2;
-            margin: 0;
-            background-color: rgba($color-ink, 0.55);
-
-            &--prev {
-                left: 0.5rem;
-            }
-
-            &--next {
-                right: 0.5rem;
-            }
-        }
-    }
-
+    // Zona central: ocupa todo el espacio restante y recorta lo que sobre
     &__stage {
         position: relative;
-        grid-column: 2;
-        grid-row: 2;
-        display: grid;
-        place-items: center;
-        height: 100%;
+        flex: 1 1 0;
         min-height: 0;
-        padding: 0.25rem;
+        overflow: hidden;
     }
 
+    // La imagen se centra y se escala dentro de la zona, sin desbordarla
     &__img {
-        max-width: 100%;
-        max-height: 100%;
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        max-width: calc(100% - 1rem);
+        max-height: calc(100% - 0.5rem);
+        width: auto;
+        height: auto;
         object-fit: contain;
         user-select: none;
         transition: opacity 0.3s ease;
@@ -249,10 +225,34 @@ html.has-lightbox {
         opacity: 0.35;
     }
 
+    // Flechas: flotan sobre los laterales de la imagen
+    &__nav {
+        position: absolute;
+        top: 50%;
+        z-index: 2;
+        transform: translateY(-50%);
+        background-color: rgba($color-ink, 0.55);
+
+        &--prev {
+            left: max(0.5rem, env(safe-area-inset-left));
+        }
+
+        &--next {
+            right: max(0.5rem, env(safe-area-inset-right));
+        }
+
+        &:hover {
+            background-color: rgba($color-ink, 0.85);
+        }
+    }
+
     &__spinner {
         position: absolute;
+        top: 50%;
+        left: 50%;
         width: 36px;
         height: 36px;
+        margin: -18px 0 0 -18px;
         border: 3px solid rgba($color-white, 0.3);
         border-top-color: $color-white;
         border-radius: 50%;
@@ -266,8 +266,11 @@ html.has-lightbox {
     }
 
     &__caption {
-        grid-column: 1 / -1;
-        padding: 0.75rem 1.25rem 1.25rem;
+        flex: none;
+        width: fit-content;
+        max-width: min(100%, 70ch);
+        margin-inline: auto;
+        padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
         text-align: center;
         font-size: 0.95rem;
 

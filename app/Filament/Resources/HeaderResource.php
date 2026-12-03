@@ -37,6 +37,12 @@ class HeaderResource extends Resource
 
     protected static ?string $pluralModelLabel = 'cabeceras';
 
+    /** Se edita desde Web → Ajustes de la web (AjustesWeb). */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([

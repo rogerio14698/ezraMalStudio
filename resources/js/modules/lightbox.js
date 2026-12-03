@@ -11,6 +11,12 @@
 const SWIPE_DISTANCE = 50;
 const CLOSE_SWIPE_DISTANCE = 90;
 
+const ICON = {
+    close: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    next: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+
 function buildViewer() {
     const dialog = document.createElement('dialog');
     dialog.className = 'lightbox';
@@ -19,14 +25,14 @@ function buildViewer() {
         <div class="lightbox__bar">
             <span class="lightbox__count" aria-live="polite"></span>
             <a class="lightbox__original" target="_blank" rel="noopener">Abrir original</a>
-            <button class="lightbox__btn lightbox__close" type="button" aria-label="Cerrar visor">&times;</button>
+            <button class="lightbox__btn lightbox__close" type="button" aria-label="Cerrar visor">${ICON.close}</button>
         </div>
-        <button class="lightbox__btn lightbox__nav lightbox__nav--prev" type="button" aria-label="Imagen anterior">&#8249;</button>
         <div class="lightbox__stage">
             <img class="lightbox__img" alt="" draggable="false">
             <span class="lightbox__spinner" aria-hidden="true"></span>
+            <button class="lightbox__btn lightbox__nav lightbox__nav--prev" type="button" aria-label="Imagen anterior">${ICON.prev}</button>
+            <button class="lightbox__btn lightbox__nav lightbox__nav--next" type="button" aria-label="Imagen siguiente">${ICON.next}</button>
         </div>
-        <button class="lightbox__btn lightbox__nav lightbox__nav--next" type="button" aria-label="Imagen siguiente">&#8250;</button>
         <p class="lightbox__caption"></p>
     `;
     document.body.appendChild(dialog);
@@ -123,9 +129,11 @@ export function initLightbox() {
     prev.addEventListener('click', () => show(index - 1));
     next.addEventListener('click', () => show(index + 1));
 
-    // Clic fuera de la imagen (fondo) cierra el visor.
-    stage.addEventListener('click', (event) => event.target !== img && close());
-    dialog.addEventListener('click', (event) => event.target === dialog && close());
+    // Un clic en cualquier zona vacía (fondo, barra, bordes) cierra el visor;
+    // solo la imagen, los botones, el enlace y el pie de foto lo mantienen abierto.
+    dialog.addEventListener('click', (event) => {
+        if (!event.target.closest('.lightbox__img, .lightbox__btn, .lightbox__original, .lightbox__caption')) close();
+    });
 
     dialog.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {

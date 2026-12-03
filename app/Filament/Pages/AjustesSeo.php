@@ -37,9 +37,9 @@ class AjustesSeo extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'SEO y marketing';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Ajustes SEO y Google Ads';
+    protected static ?string $navigationLabel = 'Seguimiento (Google Ads y Analytics)';
 
     protected static ?string $title = 'Ajustes SEO y Google Ads';
 

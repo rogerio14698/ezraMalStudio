@@ -27,6 +27,8 @@ class Header extends Model
         'cta_label',
         'cta_url',
         'is_active',
+        'seo_title',
+        'seo_description',
     ];
 
     protected array $optimizedImages = ['background' => 'background_variants'];

@@ -29,6 +29,10 @@ return new class extends Migration
             $table->json('horario')->nullable();
 
             $table->string('copyright')->nullable();
+
+            // SEO del pie: respaldo del SEO de contacto.
+            $table->string('seo_title', 70)->nullable();
+            $table->string('seo_description', 160)->nullable();
             $table->timestamps();
         });
     }

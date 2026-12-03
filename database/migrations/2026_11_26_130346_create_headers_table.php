@@ -27,6 +27,13 @@ return new class extends Migration
 
             $table->string('cta_label')->nullable();
             $table->string('cta_url')->nullable();
+            // Segundo botón de la portada (p. ej. "Horarios y talleres").
+            $table->string('cta2_label')->nullable();
+            $table->string('cta2_url')->nullable();
+
+            // SEO de la cabecera: respaldo del SEO de la portada.
+            $table->string('seo_title', 70)->nullable();
+            $table->string('seo_description', 160)->nullable();
 
             $table->boolean('is_active')->default(true);
             $table->timestamps();

@@ -18,6 +18,8 @@ return new class extends Migration
             $table->text('description')->nullable();
 
             $table->string('logo')->nullable();
+            // Versión clara del logo (PNG transparente) para fondos oscuros en las tarjetas.
+            $table->string('logo_claro')->nullable();
             $table->string('favicon')->nullable();
 
             // Imagen de fondo/hero + variantes generadas por MediaOptimizationService.

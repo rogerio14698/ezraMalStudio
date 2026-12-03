@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Enums\EstadoPublicacion;
 use App\Enums\Publico;
+use App\Filament\Pages\TarjetaPromocional;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Section;
@@ -157,6 +158,11 @@ final class ServicioForm
                 Tables\Filters\SelectFilter::make('publico')->label('Público')->options(Publico::class),
             ])
             ->actions([
+                Tables\Actions\Action::make('tarjeta')
+                    ->label('Crear tarjeta')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('gray')
+                    ->url(fn (Model $record) => TarjetaPromocional::urlPara($record)),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ])

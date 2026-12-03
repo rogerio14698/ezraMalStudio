@@ -5,7 +5,13 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/sass/app.scss', 'resources/js/app.js'],
+            input: [
+                'resources/css/app.css',
+                'resources/sass/app.scss',
+                'resources/js/app.js',
+                // Editor de tarjetas promocionales: solo se carga en el panel.
+                'resources/js/admin/tarjetas.js',
+            ],
             refresh: true,
         }),
         tailwindcss(),

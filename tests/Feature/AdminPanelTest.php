@@ -7,11 +7,14 @@ use App\Filament\Pages\AjustesSeo;
 use App\Filament\Pages\AjustesWeb;
 use App\Filament\Pages\Mediateca;
 use App\Filament\Pages\Seo;
+use App\Filament\Pages\TarjetaPromocional;
 use App\Filament\Resources;
 use App\Filament\Resources\GaleriaColeccionResource\Pages\EditGaleriaColeccion;
 use App\Filament\Resources\GaleriaColeccionResource\RelationManagers\ElementosRelationManager;
 use App\Models\Contacto\ContactMessage;
+use App\Models\Promocion;
 use App\Models\Seccion;
+use App\Models\Servicios\Taller;
 use App\Models\CMSPaginas\Footer;
 use App\Models\CMSPaginas\Header;
 use App\Models\CMSPaginas\Nav;
@@ -226,6 +229,32 @@ class AdminPanelTest extends TestCase
         $this->get('/')->assertSee('<title>SEO cabecera', false);
         Header::query()->update(['seo_title' => 'Título de portada']);
         $this->get('/')->assertSee('Título de portada', false);
+    }
+
+    public function test_el_editor_de_tarjetas_prepara_el_qr_y_guarda_la_composicion(): void
+    {
+        $this->actingAs($this->admin());
+
+        $taller = Taller::create(['title' => 'Óleo para principiantes', 'publico' => 'adultos', 'status' => 'publicado', 'price' => 25, 'plazas' => 8]);
+
+        // El botón "Crear tarjeta" aparece en el listado y la pantalla carga.
+        $this->get(Resources\TallerResource::getUrl('index'))->assertOk()->assertSee('Crear tarjeta');
+        $this->get(TarjetaPromocional::urlPara($taller))
+            ->assertOk()
+            ->assertSee('Ten en cuenta')
+            ->assertSee('Óleo para principiantes')
+            ->assertSee('utm_campaign=' . $taller->slug, false);
+
+        Livewire::test(TarjetaPromocional::class, ['tipo' => 'taller', 'registro' => $taller->id])
+            ->call('guardar', ['formato' => 'a5', 'plantilla' => 'dividida', 'textos' => ['titulo' => 'Pinta *sin miedo*'], 'colores' => ['bg' => '#0211E5'], 'intruso' => 'x']);
+
+        $promocion = Promocion::sole();
+        $this->assertSame('dividida', $promocion->estado['plantilla']);
+        $this->assertSame('#0211E5', $promocion->estado['colores']['bg']);
+        $this->assertArrayNotHasKey('intruso', $promocion->estado);
+
+        $this->get(TarjetaPromocional::urlPara($taller))->assertSee('Pinta *sin miedo*', false);
+        $this->get(route('filament.admin.pages.tarjeta-promocional', ['tipo' => 'otro', 'registro' => 1]))->assertNotFound();
     }
 
     public function test_ajustes_seo_validan_el_id_de_google_ads(): void

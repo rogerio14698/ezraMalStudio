@@ -23,6 +23,7 @@
                     'titulo' => $taller->title,
                     'texto' => $taller->summary,
                     'puntos' => $taller->tags ?? [],
+                    'url' => route('talleres.show', $taller->slug),
                 ])
                 ->values()
                 ->all(),
@@ -69,7 +70,7 @@
                             <li class="service-item">
                                 <span class="service-item__num" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
                                 <div class="service-item__body">
-                                    <h3 class="service-item__title">{{ $taller['titulo'] }}</h3>
+                                    <h3 class="service-item__title"><a href="{{ $taller['url'] }}">{{ $taller['titulo'] }}</a></h3>
                                     @if ($taller['texto'])
                                         <p class="service-item__text">{{ $taller['texto'] }}</p>
                                     @endif

@@ -40,7 +40,7 @@
     <meta property="og:description" content="@yield('meta-description', $meta['description'])">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ $meta['canonical'] }}">
-    <meta property="og:image" content="{{ $meta['og_image'] }}">
+    <meta property="og:image" content="@yield('og-image', $meta['og_image'])">
     <meta name="twitter:card" content="summary_large_image">
 
     {{-- ===== Tipografías (Fraunces para títulos, Plus Jakarta Sans para texto) ===== --}}

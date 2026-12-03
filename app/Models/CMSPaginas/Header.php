@@ -21,6 +21,7 @@ class Header extends Model
         'subtitle',
         'description',
         'logo',
+        'logo_claro',
         'favicon',
         'background',
         'background_alt',
@@ -35,7 +36,7 @@ class Header extends Model
 
     protected array $optimizedImages = ['background' => 'background_variants'];
 
-    protected array $plainFiles = ['logo', 'favicon'];
+    protected array $plainFiles = ['logo', 'logo_claro', 'favicon'];
 
     protected function casts(): array
     {

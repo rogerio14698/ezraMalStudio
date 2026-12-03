@@ -30,7 +30,7 @@
         {{-- Menú --}}
         <nav class="navbar__menu" id="navMenu" aria-label="Principal">
             @foreach ($menu as $item)
-                <a href="{{ $item['href'] }}" class="navbar__link"
+                <a href="{{ str_starts_with($item['href'], '#') ? route('home') . $item['href'] : $item['href'] }}" class="navbar__link"
                     @if ($item['nueva']) target="_blank" rel="noopener" @endif>{{ $item['texto'] }}</a>
             @endforeach
             @if ($estudio['whatsapp'])

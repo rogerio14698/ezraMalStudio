@@ -17,6 +17,7 @@
 @use './src/hero';       // sections/hero.blade.php
 @use './src/visit';      // sections/visita.blade.php
 @use './src/services';   // sections/talleres.blade.php
+@use './src/servicio';   // ezraStudio/servicio.blade.php (ficha de taller/actividad)
 @use './src/gallery';    // sections/galeria.blade.php
 @use './src/media';    // <x-picture>, vídeos y PDFs de la galería
 @use './src/manifesto';  // sections/manifiesto.blade.php

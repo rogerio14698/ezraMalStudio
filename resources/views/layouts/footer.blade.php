@@ -75,7 +75,7 @@
                     <div class="contact-form__field">
                         <label class="contact-form__label" for="contacto-subject">Asunto</label>
                         <input class="contact-form__input" type="text" id="contacto-subject" name="subject"
-                            value="{{ old('subject') }}" placeholder="Clase de prueba de acuarela" maxlength="150">
+                            value="{{ old('subject', $asuntoContacto ?? '') }}" placeholder="Clase de prueba de acuarela" maxlength="150">
                     </div>
                 </div>
 
@@ -132,7 +132,7 @@
                     <h3>Navegación</h3>
                     <ul class="footer__socials">
                         @foreach ($menu as $item)
-                            <li><a href="{{ $item['href'] }}"
+                            <li><a href="{{ str_starts_with($item['href'], '#') ? route('home') . $item['href'] : $item['href'] }}"
                                     @if ($item['nueva']) target="_blank" rel="noopener" @endif>{{ $item['texto'] }}</a></li>
                         @endforeach
                     </ul>

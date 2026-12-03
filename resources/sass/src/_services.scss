@@ -79,6 +79,12 @@
         font-size: clamp(1.35rem, 2.2vw, 1.65rem);
         font-weight: 400;
         line-height: 1.2;
+
+        a:hover,
+        a:focus-visible {
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
     }
 
     &__text {

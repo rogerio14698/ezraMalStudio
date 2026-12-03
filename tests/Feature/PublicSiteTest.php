@@ -89,6 +89,26 @@ class PublicSiteTest extends TestCase
             ->assertSee('data-lightbox', false);
     }
 
+    public function test_la_ficha_publica_de_un_taller_solo_existe_si_esta_publicado(): void
+    {
+        $taller = Taller::create(['title' => 'Óleo para principiantes', 'publico' => 'adultos', 'status' => 'publicado', 'summary' => 'Resumen del taller', 'price' => 25, 'plazas' => 8]);
+
+        $this->get(route('talleres.show', $taller->slug))
+            ->assertOk()
+            ->assertSee('Óleo para principiantes')
+            ->assertSee('Resumen del taller')
+            ->assertSee('25 €')
+            ->assertSee('value="Información: Óleo para principiantes"', false); // el formulario se abre con el asunto
+    }
+
+    public function test_un_taller_en_borrador_o_inexistente_da_404(): void
+    {
+        $borrador = Taller::create(['title' => 'Taller oculto', 'publico' => 'adultos', 'status' => 'borrador']);
+
+        $this->get(route('talleres.show', $borrador->slug))->assertNotFound();
+        $this->get(route('actividades.show', 'no-existe'))->assertNotFound();
+    }
+
     public function test_la_portada_muestra_talleres_y_galeria_del_panel(): void
     {
         Taller::create(['title' => 'Taller de prueba al óleo', 'publico' => 'adultos', 'status' => 'publicado']);

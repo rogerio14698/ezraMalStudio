@@ -45,7 +45,7 @@ class AjustesWeb extends Page implements HasForms
 {
     use InteractsWithForms;
 
-    private const HEADER_FIELDS = ['title', 'subtitle', 'description', 'cta_label', 'cta_url', 'cta2_label', 'cta2_url', 'logo', 'favicon'];
+    private const HEADER_FIELDS = ['title', 'subtitle', 'description', 'cta_label', 'cta_url', 'cta2_label', 'cta2_url', 'logo', 'logo_claro', 'favicon'];
 
     private const SECCION_FIELDS = ['etiqueta', 'titulo', 'texto', 'imagen', 'imagen_alt', 'datos', 'etiquetas'];
 
@@ -109,6 +109,15 @@ class AjustesWeb extends Page implements HasForms
                                             ->placeholder('Arrastra el logo en SVG o PNG transparente')
                                             ->helperText('Mejor SVG: pesa poco y se ve nítido. Se muestra a 36 px de alto. Vacío = punto rojo con el nombre.')
                                             ->acceptedFileTypes(['image/svg+xml', 'image/png', 'image/webp'])
+                                            ->maxSize(1024)
+                                            ->disk(config('media.disk'))
+                                            ->directory('marca')
+                                            ->visibility('public'),
+                                        FileUpload::make('header.logo_claro')
+                                            ->label('Logotipo en versión clara')
+                                            ->placeholder('Mismo logo en blanco, PNG transparente')
+                                            ->helperText('Solo para las tarjetas promocionales: se usa sobre fondos oscuros. Si no lo subes, el editor tiñe el logo de blanco.')
+                                            ->acceptedFileTypes(['image/png', 'image/webp'])
                                             ->maxSize(1024)
                                             ->disk(config('media.disk'))
                                             ->directory('marca')

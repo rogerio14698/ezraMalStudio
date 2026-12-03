@@ -4,13 +4,14 @@
 //   - Lienzo Fabric.js: foto, franja de color, logo, textos y QR, todo arrastrable.
 //   - Tres plantillas y varios formatos (redes e imprenta) con vista previa en vivo.
 //   - Colores: paleta de la marca por defecto, editables con selector libre.
+//   - Elementos añadidos a mano (texto, imagen, rectángulo, círculo, línea) sobre la tarjeta.
 //   - Exporta a PNG a tamaño real (imprenta a 300 ppp).
 //   - La composición se guarda en el servidor (Livewire: TarjetaPromocional::guardar).
 //
 // Se inicia desde resources/views/filament/pages/tarjeta-promocional.blade.php
 // con window.iniciarTarjetas(raiz, configuracion, guardar).
 // =====================================================================
-import { Canvas, FabricImage, Rect, Textbox, filters } from 'fabric';
+import { Canvas, Circle, FabricImage, Rect, Textbox, filters } from 'fabric';
 import QRCode from 'qrcode';
 
 // Imprenta: 1 mm = 5,9055 px lógicos; al exportar se duplica → 300 ppp.
@@ -87,8 +88,10 @@ export function iniciarTarjetas(raiz, config, guardar) {
         logo: guardado.logo || 'auto',
         foto: config.fotos.some((f) => f.id === guardado.foto) ? guardado.foto : config.fotos[0]?.id ?? null,
         overrides: guardado.overrides || {},
+        extras: guardado.extras || {}, // elementos añadidos a mano, por formato
         fotoSubida: null,
     };
+    let seleccionPendiente = null;
 
     const lienzoEl = $('[data-lienzo]');
     const marco = $('[data-marco]');
@@ -102,6 +105,11 @@ export function iniciarTarjetas(raiz, config, guardar) {
     const formato = () => FORMATOS.find((f) => f.id === estado.formato);
     const claveOverrides = () => `${estado.formato}:${estado.plantilla}`;
     const overridesActuales = () => (estado.overrides[claveOverrides()] ||= {});
+    const extrasActuales = () => (estado.extras[estado.formato] ||= []);
+    const nombreExtra = (e) => `extra:${e.id}`;
+    const esExtra = (o) => o?.name?.startsWith('extra:');
+    const especExtra = (o) => extrasActuales().find((e) => nombreExtra(e) === o?.name);
+    const ETIQUETAS_EXTRA = { texto: 'Texto', imagen: 'Imagen', rect: 'Rectángulo', circulo: 'Círculo', linea: 'Línea' };
 
     // ------------------------------------------------------------------
     // Construcción de la tarjeta
@@ -169,6 +177,16 @@ export function iniciarTarjetas(raiz, config, guardar) {
     };
 
     const fotoActual = () => (estado.foto === 'subida' ? estado.fotoSubida : config.fotos.find((f) => f.id === estado.foto)?.url);
+
+    const crearExtra = async (e) => {
+        const comun = { name: nombreExtra(e), left: e.left, top: e.top, scaleX: e.scaleX ?? 1, scaleY: e.scaleY ?? 1, lockRotation: true };
+        if (e.tipo === 'texto') {
+            return texto(e.text, { ...comun, editable: true, width: e.width, fontFamily: FUENTE_TEXTO, fontWeight: 600, fontSize: e.fontSize, lineHeight: 1.2, fill: e.fill });
+        }
+        if (e.tipo === 'imagen') return (await cargarImagen(e.src)).set(comun);
+        if (e.tipo === 'circulo') return new Circle({ ...comun, radius: e.radius, fill: e.fill });
+        return new Rect({ ...comun, width: e.width, height: e.height, fill: e.fill, padding: e.tipo === 'linea' ? 10 : 0 });
+    };
 
     async function reconstruir() {
         const mia = ++secuencia;
@@ -292,6 +310,9 @@ export function iniciarTarjetas(raiz, config, guardar) {
 
         [logo, etiqueta, titulo, linea1, linea2, url, qr].filter(Boolean).forEach((o) => objetos.push(o));
 
+        const extras = (await Promise.all(extrasActuales().map((e) => crearExtra(e).catch(() => null)))).filter(Boolean);
+        objetos.push(...extras);
+
         if (mia !== secuencia) return; // llegó una reconstrucción más reciente
 
         // Posiciones movidas por el usuario
@@ -310,6 +331,12 @@ export function iniciarTarjetas(raiz, config, guardar) {
         canvas.requestRenderAll();
         sincronizarZoomFoto();
         avisos();
+        if (seleccionPendiente) {
+            const nuevo = canvas.getObjects().find((o) => o.name === seleccionPendiente);
+            seleccionPendiente = null;
+            if (nuevo) canvas.setActiveObject(nuevo);
+        }
+        actualizarSeleccion();
     }
 
     function pintarGuias(f, d) {
@@ -330,7 +357,7 @@ export function iniciarTarjetas(raiz, config, guardar) {
     function ajustarZoom() {
         const f = formato();
         const anchoDisponible = Math.max(marco.clientWidth - 8, 200);
-        const altoDisponible = Math.max(window.innerHeight * 0.7, 320);
+        const altoDisponible = Math.max(window.innerHeight - 360, 320);
         zoom = Math.min(anchoDisponible / f.w, altoDisponible / f.h, 1);
         // El lienzo trabaja siempre en coordenadas lógicas (f.w × f.h); solo se reduce su tamaño en pantalla.
         canvas.setDimensions({ width: f.w, height: f.h });
@@ -349,12 +376,147 @@ export function iniciarTarjetas(raiz, config, guardar) {
     });
     canvas.on('object:modified', ({ target }) => {
         if (!target?.name) return;
-        overridesActuales()[target.name] = { left: target.left, top: target.top, scaleX: target.scaleX, scaleY: target.scaleY, ...(target.type === 'textbox' ? { width: target.width } : {}) };
+        const extra = especExtra(target);
+        if (extra) {
+            Object.assign(extra, { left: target.left, top: target.top, scaleX: target.scaleX, scaleY: target.scaleY }, target.type === 'textbox' ? { width: target.width } : {});
+        } else {
+            overridesActuales()[target.name] = { left: target.left, top: target.top, scaleX: target.scaleX, scaleY: target.scaleY, ...(target.type === 'textbox' ? { width: target.width } : {}) };
+        }
         if (target.name === 'foto') sincronizarZoomFoto();
         avisos();
         marcarSinGuardar();
     });
-    canvas.on('selection:created', () => $('[data-aviso-seleccion]')?.removeAttribute('hidden'));
+    canvas.on('text:changed', ({ target }) => {
+        const extra = especExtra(target);
+        if (!extra) return;
+        extra.text = target.text;
+        marcarSinGuardar();
+    });
+    ['selection:created', 'selection:updated', 'selection:cleared'].forEach((evento) => canvas.on(evento, () => actualizarSeleccion()));
+
+    // ------------------------------------------------------------------
+    // Elementos añadidos a mano y barra del elemento seleccionado
+    // ------------------------------------------------------------------
+    const idNuevo = () => Math.random().toString(36).slice(2, 8);
+    const NOMBRES_BASE = { fondo: 'Fondo', foto: 'Foto', logo: 'Logo', etiqueta: 'Etiqueta', titulo: 'Título', linea1: 'Fecha u horario', linea2: 'Precio / plazas', url: 'Dirección web', qr: 'Código QR' };
+
+    async function anadir(tipo, src = null) {
+        const f = formato();
+        const c = estado.colores;
+        const e = { id: idNuevo(), tipo, scaleX: 1, scaleY: 1, fill: tipo === 'texto' ? c.text : c.accent };
+        if (tipo === 'texto') Object.assign(e, { text: 'Nuevo texto', fontSize: Math.round(f.w * 0.05), width: Math.round(f.w * 0.5) });
+        if (tipo === 'rect') Object.assign(e, { width: Math.round(f.w * 0.3), height: Math.round(f.w * 0.2) });
+        if (tipo === 'linea') Object.assign(e, { width: Math.round(f.w * 0.3), height: Math.max(Math.round(f.w * 0.006), 3) });
+        if (tipo === 'circulo') e.radius = Math.round(f.w * 0.1);
+        if (tipo === 'imagen') {
+            const imagen = await cargarImagen(src);
+            Object.assign(e, { src, scaleX: (f.w * 0.4) / imagen.width, scaleY: (f.w * 0.4) / imagen.width });
+            e.width = imagen.width;
+            e.height = imagen.height;
+        }
+        const ancho = (e.width ?? e.radius * 2) * e.scaleX;
+        const alto = tipo === 'texto' ? e.fontSize * 1.2 : (e.height ?? e.radius * 2) * e.scaleY;
+        e.left = Math.round((f.w - ancho) / 2);
+        e.top = Math.round((f.h - alto) / 2);
+        extrasActuales().push(e);
+        seleccionPendiente = nombreExtra(e);
+        marcarSinGuardar();
+        await reconstruir();
+    }
+
+    function actualizarSeleccion() {
+        const barra = $('[data-seleccion]');
+        const o = canvas.getActiveObject();
+        barra.hidden = !o;
+        if (!o) return;
+        const extra = especExtra(o);
+        $('[data-sel-nombre]').textContent = extra ? ETIQUETAS_EXTRA[extra.tipo] : (NOMBRES_BASE[o.name] ?? 'Elemento');
+        $$('[data-sel-accion]').forEach((b) => (b.disabled = !extra));
+        const color = $('[data-sel="color"]');
+        const tam = $('[data-sel="tam"]');
+        $('[data-sel-grupo="color"]').hidden = !extra || extra.tipo === 'imagen';
+        $('[data-sel-grupo="tam"]').hidden = !extra || extra.tipo !== 'texto';
+        if (extra && extra.tipo !== 'imagen') color.value = extra.fill;
+        if (extra?.tipo === 'texto') tam.value = String(extra.fontSize);
+    }
+
+    const extraSeleccionado = () => {
+        const o = canvas.getActiveObject();
+        const e = especExtra(o);
+        return e ? { o, e } : null;
+    };
+
+    function eliminarSeleccion() {
+        const s = extraSeleccionado();
+        if (!s) return;
+        estado.extras[estado.formato] = extrasActuales().filter((e) => e !== s.e);
+        canvas.discardActiveObject();
+        marcarSinGuardar();
+        reconstruir();
+    }
+
+    $$('[data-anadir]').forEach((b) => {
+        b.addEventListener('click', () => {
+            if (b.dataset.anadir === 'imagen') $('[data-f="archivoExtra"]').click();
+            else anadir(b.dataset.anadir);
+        });
+    });
+    $('[data-f="archivoExtra"]').addEventListener('change', (ev) => {
+        const f = ev.target.files?.[0];
+        ev.target.value = '';
+        if (f) anadir('imagen', URL.createObjectURL(f));
+    });
+
+    $$('[data-sel-accion]').forEach((b) => {
+        b.addEventListener('click', () => {
+            const s = extraSeleccionado();
+            if (!s) return;
+            const lista = extrasActuales();
+            const accion = b.dataset.selAccion;
+            if (accion === 'eliminar') return eliminarSeleccion();
+            if (accion === 'duplicar') {
+                const copia = { ...s.e, id: idNuevo(), left: s.o.left + 30, top: s.o.top + 30 };
+                lista.push(copia);
+                seleccionPendiente = nombreExtra(copia);
+            } else {
+                // El orden del arreglo es el orden de apilado.
+                lista.splice(lista.indexOf(s.e), 1);
+                if (accion === 'frente') lista.push(s.e);
+                else lista.unshift(s.e);
+                seleccionPendiente = nombreExtra(s.e);
+            }
+            marcarSinGuardar();
+            reconstruir();
+        });
+    });
+    $('[data-sel="color"]').addEventListener('input', (ev) => {
+        const s = extraSeleccionado();
+        if (!s) return;
+        s.e.fill = ev.target.value;
+        s.o.set('fill', s.e.fill);
+        canvas.requestRenderAll();
+        marcarSinGuardar();
+    });
+    $('[data-sel="tam"]').addEventListener('input', (ev) => {
+        const s = extraSeleccionado();
+        if (!s || s.e.tipo !== 'texto') return;
+        s.e.fontSize = Number(ev.target.value);
+        s.o.set('fontSize', s.e.fontSize);
+        s.o.initDimensions();
+        s.o.setCoords();
+        canvas.requestRenderAll();
+        marcarSinGuardar();
+    });
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
+        if (!raiz.isConnected || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable) return;
+        const o = canvas.getActiveObject();
+        if (o?.isEditing) return;
+        if (extraSeleccionado()) {
+            ev.preventDefault();
+            eliminarSeleccion();
+        }
+    });
 
     function sincronizarZoomFoto() {
         const foto = canvas.getObjects().find((o) => o.name === 'foto');
@@ -367,6 +529,7 @@ export function iniciarTarjetas(raiz, config, guardar) {
     // ------------------------------------------------------------------
     // Avisos dinámicos (calidad de la foto, logo, contraste…)
     // ------------------------------------------------------------------
+    const avisosAbiertos = new Set();
     function avisos() {
         const lista = [];
         const f = formato();
@@ -376,30 +539,44 @@ export function iniciarTarjetas(raiz, config, guardar) {
             const natural = foto.getElement().naturalWidth;
             const necesario = Math.round(foto.getScaledWidth() * f.escala);
             if (natural < necesario * 0.85) {
-                lista.push(['alto', `La foto es de baja resolución para este formato: tiene ${natural} px de ancho y haría falta ≈ ${necesario} px. Se verá borrosa; usa una foto más grande.`]);
+                lista.push(['alto', 'Foto de baja resolución', `La foto es de baja resolución para este formato: tiene ${natural} px de ancho y haría falta ≈ ${necesario} px. Se verá borrosa; usa una foto más grande.`]);
             }
         } else if (!fotoActual()) {
-            lista.push(['medio', 'Este taller no tiene foto. Elige otra en "Foto" o súbela desde tu equipo.']);
+            lista.push(['medio', 'Sin foto', 'Este taller no tiene foto. Elige otra en "Foto" o súbela desde tu equipo.']);
         }
 
         const lg = logoUrl();
-        if (lg.modo === 'texto') lista.push(['medio', 'Todavía no hay logo: se usa el nombre como texto. Sube un PNG transparente en Ajustes de la web → Marca.']);
-        if (lg.modo?.startsWith('tinte')) lista.push(['bajo', 'No hay versión clara/oscura del logo: se ha teñido automáticamente. Sube las dos versiones en Ajustes de la web → Marca para un resultado más fiel.']);
-        if (contraste(estado.colores.qrDark, estado.colores.qrLight) < 4) lista.push(['alto', 'El QR tiene poco contraste y puede no leerse. Usa un color oscuro sobre uno claro.']);
-        if (contraste(estado.colores.bg, estado.colores.text) < 4.5) lista.push(['medio', 'El color del texto tiene poco contraste con el fondo.']);
-        if (f.grande && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) lista.push(['medio', 'Estás en un móvil: exportar este formato de imprenta puede ir lento o fallar en móviles antiguos. Mejor desde un ordenador.']);
-        if (config.local) lista.push(['bajo', 'El QR apunta a la dirección local (APP_URL). No se abrirá desde un móvil hasta que la web esté publicada.']);
-        if (!config.publicado) lista.push(['medio', 'Este contenido está en borrador: la página del QR dará error 404 hasta que lo publiques.']);
+        if (lg.modo === 'texto') lista.push(['medio', 'Todavía no hay logo', 'Todavía no hay logo: se usa el nombre como texto. Sube un PNG transparente en Ajustes de la web → Marca.']);
+        if (lg.modo?.startsWith('tinte')) lista.push(['bajo', 'Logo teñido automáticamente', 'No hay versión clara/oscura del logo: se ha teñido automáticamente. Sube las dos versiones en Ajustes de la web → Marca para un resultado más fiel.']);
+        if (contraste(estado.colores.qrDark, estado.colores.qrLight) < 4) lista.push(['alto', 'QR con poco contraste', 'El QR tiene poco contraste y puede no leerse. Usa un color oscuro sobre uno claro.']);
+        if (contraste(estado.colores.bg, estado.colores.text) < 4.5) lista.push(['medio', 'Texto con poco contraste', 'El color del texto tiene poco contraste con el fondo.']);
+        if (f.grande && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) lista.push(['medio', 'Exportación pesada en móvil', 'Estás en un móvil: exportar este formato de imprenta puede ir lento o fallar en móviles antiguos. Mejor desde un ordenador.']);
+        if (config.local) lista.push(['bajo', 'QR con dirección local', 'El QR apunta a la dirección local (APP_URL). No se abrirá desde un móvil hasta que la web esté publicada.']);
+        if (!config.publicado) lista.push(['medio', 'Contenido en borrador', 'Este contenido está en borrador: la página del QR dará error 404 hasta que lo publiques.']);
 
         const caja = $('[data-avisos]');
         caja.innerHTML = '';
-        lista.forEach(([nivel, mensaje]) => {
+        lista.forEach(([nivel, titulo, mensaje]) => {
             const li = document.createElement('li');
-            li.className = `tarjeta-aviso tarjeta-aviso--${nivel}`;
-            li.textContent = mensaje;
+            const det = document.createElement('details');
+            det.className = `tarjeta-nota tarjeta-nota--${nivel}`;
+            det.open = avisosAbiertos.has(titulo);
+            det.addEventListener('toggle', () => (det.open ? avisosAbiertos.add(titulo) : avisosAbiertos.delete(titulo)));
+            const resumen = document.createElement('summary');
+            resumen.textContent = titulo;
+            const p = document.createElement('p');
+            p.textContent = mensaje;
+            det.append(resumen, p);
+            li.appendChild(det);
             caja.appendChild(li);
         });
         caja.hidden = lista.length === 0;
+        $('[data-avisos-titulo]').hidden = lista.length === 0;
+        const insignia = $('[data-avisos-n]');
+        insignia.hidden = lista.length === 0;
+        insignia.textContent = String(lista.length);
+        insignia.classList.toggle('tarjeta-insignia--alto', lista.some(([nivel]) => nivel === 'alto'));
+        insignia.setAttribute('aria-label', `${lista.length} avisos`);
     }
 
     // ------------------------------------------------------------------
@@ -614,6 +791,8 @@ export function iniciarTarjetas(raiz, config, guardar) {
                 logo: estado.logo,
                 foto: estado.foto === 'subida' ? config.fotos[0]?.id ?? null : estado.foto,
                 overrides: estado.overrides,
+                // Las imágenes añadidas viven solo en este navegador (enlace temporal): no se guardan.
+                extras: Object.fromEntries(Object.entries(estado.extras).map(([k, v]) => [k, v.filter((e) => e.tipo !== 'imagen')])),
             });
             $('[data-estado-guardado]').textContent = 'Guardado';
         } finally {
@@ -621,9 +800,8 @@ export function iniciarTarjetas(raiz, config, guardar) {
         }
     });
 
-    window.addEventListener('resize', () => {
-        ajustarZoom();
-    });
+    window.addEventListener('resize', ajustarZoom);
+    if (window.ResizeObserver) new ResizeObserver(ajustarZoom).observe(marco);
 
     // ------------------------------------------------------------------
     // Arranque: esperar a las tipografías antes de medir el texto

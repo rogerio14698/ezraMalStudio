@@ -180,7 +180,7 @@ class TarjetaPromocional extends Page
      */
     public function guardar(array $estado): void
     {
-        $limpio = Arr::only($estado, ['formato', 'plantilla', 'textos', 'colores', 'logo', 'foto', 'overrides']);
+        $limpio = Arr::only($estado, ['formato', 'plantilla', 'textos', 'colores', 'logo', 'foto', 'overrides', 'extras']);
 
         if (strlen((string) json_encode($limpio)) > 60000) {
             Notification::make()->danger()->title('La composición es demasiado grande para guardarla')->send();

@@ -6,6 +6,7 @@ use App\Filament\Resources\GaleriaColeccionResource\Pages;
 use App\Filament\Resources\GaleriaColeccionResource\RelationManagers\ElementosRelationManager;
 use App\Filament\Support\Fields;
 use App\Models\Galerias\GaleriaColeccion;
+use App\Support\Media;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Form;
@@ -67,10 +68,19 @@ class GaleriaColeccionResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\ImageColumn::make('portada')
-                    ->label('')
+                    ->label('Portada')
                     ->disk(config('media.disk'))
+                    ->getStateUsing(function (GaleriaColeccion $record) {
+                        if ($record->portada) {
+                            return Media::thumbUrl($record->portada, $record->portada_variants);
+                        }
+
+                        $primera = $record->elementos()->whereNotNull('image')->first();
+
+                        return $primera ? Media::thumbUrl($primera->image, $primera->image_variants) : null;
+                    })
                     ->square()
-                    ->size(48),
+                    ->size(72),
                 Tables\Columns\TextColumn::make('titulo')
                     ->label('Título')
                     ->searchable()

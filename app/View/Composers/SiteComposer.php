@@ -79,12 +79,33 @@ class SiteComposer
             'lema' => $footer?->description ?: 'Taller de arte y creación',
             'email' => $footer?->email ?: config('mail.from.address'),
             'telefono' => $footer?->phone,
+            'whatsapp' => $this->whatsapp($footer?->phone),
             'copyright' => $footer?->copyright,
             'redes' => $redes ?: [
                 ['nombre' => 'Instagram', 'url' => '#'],
                 ['nombre' => 'TikTok', 'url' => '#'],
             ],
         ];
+    }
+
+    /**
+     * Enlace directo a WhatsApp (wa.me) a partir del teléfono del pie de página.
+     * Sin prefijo internacional se asume España (+34).
+     */
+    private function whatsapp(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $phone);
+        $digits = preg_replace('/^00/', '', $digits);
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (strlen($digits) === 9) {
+            $digits = '34'.$digits;
+        }
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode('Hola, me gustaría información sobre las clases.');
     }
 
     private function meta(SeoSetting $seo, ?SeoPage $pagina): array

@@ -35,6 +35,25 @@ final class Media
         return self::url($md['path'] ?? $path);
     }
 
+    /**
+     * Variante más grande (WebP) para vistas previas ampliadas; si no hay
+     * variantes se usa el original.
+     */
+    public static function largeUrl(?string $path, ?array $variants): ?string
+    {
+        $largest = collect($variants['sources']['webp'] ?? [])->sortBy('width')->last();
+
+        return self::url($largest['path'] ?? $path);
+    }
+
+    /** Miniatura ligera (WebP de menor ancho) para listados del panel; si no hay variantes, el original. */
+    public static function thumbUrl(?string $path, ?array $variants): ?string
+    {
+        $smallest = collect($variants['sources']['webp'] ?? [])->sortBy('width')->first();
+
+        return self::url($smallest['path'] ?? $path);
+    }
+
     public static function size(?int $bytes): ?string
     {
         return MediaOptimizationService::humanFileSize($bytes);

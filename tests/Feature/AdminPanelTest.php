@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\EstadoContacto;
 use App\Filament\Pages\AjustesSeo;
+use App\Filament\Pages\Mediateca;
 use App\Filament\Resources;
 use App\Filament\Resources\GaleriaColeccionResource\Pages\EditGaleriaColeccion;
 use App\Filament\Resources\GaleriaColeccionResource\RelationManagers\ElementosRelationManager;
@@ -13,6 +14,8 @@ use App\Models\Galerias\GaleriaColeccion;
 use App\Models\SEO\SeoSetting;
 use App\Models\User;
 use Filament\Tables\Actions\CreateAction;
+use Filament\Tables\Actions\DeleteAction;
+use Filament\Tables\Actions\EditAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -94,6 +97,48 @@ class AdminPanelTest extends TestCase
         $this->assertSame(1, $elemento->orden);
         $this->assertCount(3, $elemento->image_variants['sources']['webp']);
         Storage::disk(config('media.disk'))->assertExists($elemento->image_variants['sources']['webp'][0]['path']);
+    }
+
+    public function test_editar_y_borrar_un_elemento_de_la_coleccion_limpia_sus_archivos(): void
+    {
+        Storage::fake(config('media.disk'));
+        $this->actingAs($this->admin());
+
+        $coleccion = GaleriaColeccion::create(['titulo' => 'Óleo 2026']);
+        $disco = Storage::disk(config('media.disk'));
+        $disco->put('galeria/foto.jpg', UploadedFile::fake()->image('foto.jpg', 2000, 1200)->getContent());
+
+        $elemento = Galeria::create(['coleccion_id' => $coleccion->id, 'tipo' => 'imagen', 'image' => 'galeria/foto.jpg', 'alt_text' => 'Foto']);
+        $variante = $elemento->image_variants['sources']['webp'][0]['path'];
+        $disco->assertExists('galeria/foto.jpg');
+        $disco->assertExists($variante);
+
+        $this->get(Resources\GaleriaColeccionResource::getUrl('edit', ['record' => $coleccion]))->assertOk();
+
+        Livewire::test(ElementosRelationManager::class, ['ownerRecord' => $coleccion, 'pageClass' => EditGaleriaColeccion::class])
+            ->callTableAction(EditAction::class, $elemento, data: ['alt_text' => 'Foto editada'])
+            ->assertHasNoTableActionErrors()
+            ->callTableAction(DeleteAction::class, $elemento);
+
+        $this->assertDatabaseCount('galerias', 0);
+        $disco->assertMissing('galeria/foto.jpg');
+        $disco->assertMissing($variante);
+    }
+
+    public function test_la_mediateca_muestra_las_imagenes_subidas(): void
+    {
+        Storage::fake(config('media.disk'));
+        $this->actingAs($this->admin());
+
+        $disco = Storage::disk(config('media.disk'));
+        $disco->put('galeria/foto.jpg', UploadedFile::fake()->image('foto.jpg', 2000, 1200)->getContent());
+        $coleccion = GaleriaColeccion::create(['titulo' => 'Óleo 2026']);
+        Galeria::create(['coleccion_id' => $coleccion->id, 'tipo' => 'imagen', 'image' => 'galeria/foto.jpg', 'title' => 'Bodegón visible']);
+
+        $this->get(Mediateca::getUrl())
+            ->assertOk()
+            ->assertSee('Bodegón visible')
+            ->assertSee('WEBP ×3');
     }
 
     public function test_ajustes_seo_validan_el_id_de_google_ads(): void

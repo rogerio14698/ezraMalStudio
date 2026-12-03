@@ -44,8 +44,11 @@
 
         {{-- Foto grande del espacio --}}
         <div class="visit__visual photo">
-            <img src="{{ $visita['imagen'] }}" alt="{{ $visita['imagen_alt'] }}" width="1000" height="1000"
-                loading="lazy" decoding="async">
+            <a class="visit__zoom" href="{{ $visita['imagen'] }}" data-lightbox data-preview="{{ $visita['imagen'] }}"
+                data-caption="{{ $visita['imagen_alt'] }}" aria-label="Ampliar imagen: {{ $visita['imagen_alt'] }}">
+                <img src="{{ $visita['imagen'] }}" alt="{{ $visita['imagen_alt'] }}" width="1000" height="1000"
+                    loading="lazy" decoding="async">
+            </a>
         </div>
 
         {{-- Texto, datos 2×2 y horarios --}}

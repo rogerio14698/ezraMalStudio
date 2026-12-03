@@ -6,6 +6,7 @@ use App\Enums\TipoMedia;
 use App\Filament\Support\Fields;
 use App\Models\Galerias\Galeria;
 use App\Services\Media\MediaOptimizationService;
+use App\Support\Media;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -87,11 +88,15 @@ class ElementosRelationManager extends RelationManager
             ->recordTitleAttribute('title')
             ->columns([
                 Tables\Columns\ImageColumn::make('image')
-                    ->label('')
+                    ->label('Vista previa')
                     ->disk(config('media.disk'))
-                    ->getStateUsing(fn (Galeria $record) => $record->image ?: $record->video_poster)
+                    ->getStateUsing(fn (Galeria $record) => $record->image
+                        ? Media::thumbUrl($record->image, $record->image_variants)
+                        : Media::thumbUrl($record->video_poster, $record->video_poster_variants))
                     ->square()
-                    ->size(56),
+                    ->size(88)
+                    ->url(fn (Galeria $record) => Media::url($record->image ?: $record->video_poster))
+                    ->openUrlInNewTab(),
                 Tables\Columns\TextColumn::make('title')
                     ->label('Título')
                     ->placeholder('Sin título')

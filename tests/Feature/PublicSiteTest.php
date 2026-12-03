@@ -4,13 +4,16 @@ namespace Tests\Feature;
 
 use App\Mail\NuevoMensajeContacto;
 use App\Models\Contacto\ContactMessage;
+use App\Models\CMSPaginas\Footer;
 use App\Models\Galerias\Galeria;
 use App\Models\Galerias\GaleriaColeccion;
 use App\Models\SEO\SeoSetting;
 use App\Models\Servicios\Taller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -55,6 +58,38 @@ class PublicSiteTest extends TestCase
             ->assertDontSee('Óleo y veladuras')
             ->assertSee('Programa 2027')
             ->assertSee('preload="none"', false);
+    }
+
+    public function test_la_galeria_abre_las_imagenes_en_el_visor_con_su_original(): void
+    {
+        Storage::fake(config('media.disk'));
+        $disco = Storage::disk(config('media.disk'));
+        $disco->put('galeria/foto.jpg', UploadedFile::fake()->image('foto.jpg', 2000, 1200)->getContent());
+
+        $coleccion = GaleriaColeccion::create(['titulo' => 'Óleo 2026', 'estado' => 'publicado']);
+        $elemento = Galeria::create(['coleccion_id' => $coleccion->id, 'tipo' => 'imagen', 'image' => 'galeria/foto.jpg', 'alt_text' => 'Bodegón']);
+
+        $original = $disco->url('galeria/foto.jpg');
+        $grande = $disco->url($elemento->image_variants['sources']['webp'][2]['path']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('href="' . $original . '"', false)
+            ->assertSee('data-lightbox', false)
+            ->assertSee('data-preview="' . $grande . '"', false);
+    }
+
+    public function test_el_menu_enlaza_directo_a_whatsapp_con_el_telefono_del_pie(): void
+    {
+        $this->get('/')->assertDontSee('wa.me', false);
+
+        Footer::create(['title' => 'ExitStudio', 'phone' => '600 12 34 56']);
+
+        $this->get('/')->assertSee('https://wa.me/34600123456?text=', false);
+
+        Footer::query()->update(['phone' => '+44 7700 900123']);
+
+        $this->get('/')->assertSee('https://wa.me/447700900123?text=', false);
     }
 
     public function test_el_layout_inyecta_seo_y_google_ads_validados(): void

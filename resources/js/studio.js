@@ -2,7 +2,10 @@
 // Interacciones de la maqueta (sin dependencias)
 //   1. Menú móvil (layouts/header.blade.php)
 //   2. Pestañas de talleres (sections/talleres.blade.php)
+//   3. Galería: visor de imágenes y filtros (modules/lightbox.js)
 // =====================================================================
+
+import { initGalleryFilters, initLightbox } from './modules/lightbox';
 
 // ---------- 1. Menú móvil ----------
 function initMenu() {
@@ -41,4 +44,6 @@ function initTabs() {
 document.addEventListener('DOMContentLoaded', () => {
     initMenu();
     initTabs();
+    initGalleryFilters();
+    initLightbox();
 });

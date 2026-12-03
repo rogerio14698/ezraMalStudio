@@ -2,34 +2,31 @@
 |--------------------------------------------------------------------------
 | SECCIÓN 5 · MANIFIESTO
 |--------------------------------------------------------------------------
-| Una frase grande que resume la filosofía del estudio.
-| - 'frase' se divide en dos partes: la segunda va en cursiva y color.
-| - 'etiquetas' son palabras clave cortas debajo de la frase.
+| Datos: panel → Web → Ajustes de la web → Secciones → Manifiesto.
+|   - 'titulo' es la frase grande; lo que vaya entre *asteriscos* sale en cursiva roja.
+|   - 'etiquetas' son palabras clave cortas debajo de la frase.
+| Sin contenido guardado no se muestra.
 --}}
+@php($manifiesto = $secciones['manifiesto'] ?? null)
 
-@php
-    $manifiesto = [
-        'titulo' => 'Por qué existimos',
-        'frase' => 'Nacimos como refugio frente a la academia tradicional. Aquí el error es un hallazgo',
-        'frase_destacada' => 'y el juego, una herramienta.',
-        'etiquetas' => ['Pintura sin miedo', 'Infancias libres', 'Espacio queer', 'Materiales incluidos'],
-    ];
-@endphp
+@if ($manifiesto?->titulo)
+    <section class="section manifesto" id="manifiesto" aria-labelledby="manifiesto-titulo">
+        <div class="container manifesto__inner">
 
-<section class="section manifesto" id="manifiesto" aria-labelledby="manifiesto-titulo">
-    <div class="container manifesto__inner">
+            @if ($manifiesto->etiqueta)
+                <h2 class="eyebrow" id="manifiesto-titulo">{{ $manifiesto->etiqueta }}</h2>
+            @endif
 
-        <h2 class="eyebrow" id="manifiesto-titulo">{{ $manifiesto['titulo'] }}</h2>
+            <p class="manifesto__quote">{{ \App\Support\Texto::enfasis($manifiesto->titulo) }}</p>
 
-        <p class="manifesto__quote">
-            {{ $manifiesto['frase'] }} <em>{{ $manifiesto['frase_destacada'] }}</em>
-        </p>
+            @if (filled($manifiesto->etiquetas))
+                <ul class="manifesto__tags">
+                    @foreach ($manifiesto->etiquetas as $etiqueta)
+                        <li>{{ is_array($etiqueta) ? ($etiqueta['texto'] ?? '') : $etiqueta }}</li>
+                    @endforeach
+                </ul>
+            @endif
 
-        <ul class="manifesto__tags">
-            @foreach ($manifiesto['etiquetas'] as $etiqueta)
-                <li>{{ $etiqueta }}</li>
-            @endforeach
-        </ul>
-
-    </div>
-</section>
+        </div>
+    </section>
+@endif

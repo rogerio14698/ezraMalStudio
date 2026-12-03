@@ -26,6 +26,8 @@ class Header extends Model
         'background_alt',
         'cta_label',
         'cta_url',
+        'cta2_label',
+        'cta2_url',
         'is_active',
         'seo_title',
         'seo_description',

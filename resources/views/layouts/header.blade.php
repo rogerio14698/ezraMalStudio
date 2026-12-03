@@ -2,8 +2,9 @@
 |--------------------------------------------------------------------------
 | CABECERA / NAVEGACIÓN
 |--------------------------------------------------------------------------
-| - $estudio y $menu llegan de SiteComposer (panel → Pie de página y Menús).
-| - Si no hay menús en el panel se usan los enlaces de ejemplo (#visita, #talleres…).
+| - $estudio, $menu y $secciones llegan de SiteComposer (panel → Ajustes de la web).
+| - Sin enlaces guardados el menú solo muestra el teléfono y el botón.
+| - El botón del menú usa la etiqueta de la sección "Contacto" y lleva a #contacto.
 | - El botón hamburguesa se controla en resources/js/studio.js
 --}}
 <header class="navbar" id="navbar">
@@ -37,7 +38,9 @@
                     aria-label="Escribir por WhatsApp al {{ $estudio['telefono'] }}">{{ $estudio['telefono'] }}</a>
             @endif
 
-            <a href="#contacto" class="btn btn--primary navbar__cta">Reservar clase de prueba</a>
+            @if ($secciones['contacto']?->etiqueta ?? null)
+                <a href="#contacto" class="btn btn--primary navbar__cta">{{ $secciones['contacto']->etiqueta }}</a>
+            @endif
         </nav>
 
     </div>

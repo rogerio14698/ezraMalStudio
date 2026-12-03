@@ -1,85 +1,80 @@
 {{--
 |--------------------------------------------------------------------------
-| SECCIÓN 2 · VISITA (horarios y ubicación)
+| SECCIÓN 2 · VISITA (el taller: datos, horarios y ubicación)
 |--------------------------------------------------------------------------
-| Datos: panel → Web → Pie de página ($footer): horario, dirección y
-| enlace de Google Maps. Mientras no exista, se usa el array de ejemplo.
+| Datos:
+|   - Textos, foto y datos 2×2: panel → Web → Ajustes de la web → Secciones → Visita.
+|   - Horarios, dirección y mapa: panel → Web → Ajustes de la web → Pie y contacto ($footer).
+| Sin contenido guardado no se muestra. Los datos de partida los cargan los seeders.
 --}}
 @php
-    $visita = [
-        'titulo' => 'Horarios y cómo llegar',
-        'intro' => 'Las clases son con reserva previa. Si quieres conocer el taller antes, ven en horario de mañana.',
-        'horarios' => [
-            ['dia' => 'Martes a viernes', 'hora' => '10:30 – 20:30'],
-            ['dia' => 'Sábados', 'hora' => '10:00 – 14:00 (monográficos)'],
-            ['dia' => 'Domingo y lunes', 'hora' => 'Cerrado'],
-        ],
-        'datos' => [
-            ['valor' => '2 h', 'texto' => 'por clase'],
-            ['valor' => '1 día', 'texto' => 'por semana'],
-            ['valor' => 'Reducidos', 'texto' => 'grupos de 8 personas como máximo'],
-            ['valor' => '0', 'texto' => 'experiencia necesaria para empezar'],
-        ],
-        'barrio' => 'Linares, Jaén',
-        'mapa' => null,
-        'imagen' => 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=1000&q=80',
-        'imagen_alt' => 'Pinceles con pintura seca apoyados en la mesa de trabajo',
-    ];
-
-    if ($footer ?? null) {
-        if (filled($footer->horario)) {
-            $visita['horarios'] = collect($footer->horario)
-                ->map(fn ($fila) => ['dia' => $fila['dias'] ?? '', 'hora' => $fila['horas'] ?? ''])
-                ->all();
-        }
-        $visita['barrio'] = $footer->address ?: $visita['barrio'];
-        $visita['mapa'] = $footer->google_maps_url;
-    }
-
-    $visita['mapa'] ??= 'https://www.google.com/maps/search/?api=1&query=' . urlencode($visita['barrio']);
+    $seccion = $secciones['visita'] ?? null;
+    $horarios = collect($footer?->horario ?? [])
+        ->map(fn ($fila) => ['dia' => $fila['dias'] ?? '', 'hora' => $fila['horas'] ?? ''])
+        ->filter(fn ($fila) => $fila['dia'] || $fila['hora']);
+    $direccion = $footer?->address;
+    $mapa = $footer?->google_maps_url ?: ($direccion ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode($direccion) : null);
 @endphp
 
-<section class="section visit" id="visita" aria-labelledby="visita-titulo">
-    <div class="container visit__grid">
+@if ($seccion || $horarios->isNotEmpty() || $direccion)
+    <section class="section visit" id="visita" aria-labelledby="visita-titulo">
+        <div class="container visit__grid">
 
-        {{-- Foto grande del espacio --}}
-        <div class="visit__visual photo">
-            <a class="visit__zoom" href="{{ $visita['imagen'] }}" data-lightbox data-preview="{{ $visita['imagen'] }}"
-                data-caption="{{ $visita['imagen_alt'] }}" aria-label="Ampliar imagen: {{ $visita['imagen_alt'] }}">
-                <img src="{{ $visita['imagen'] }}" alt="{{ $visita['imagen_alt'] }}" width="1000" height="1000"
-                    loading="lazy" decoding="async">
-            </a>
-        </div>
+            {{-- Foto grande del espacio --}}
+            @if ($seccion?->imagen)
+                <div class="visit__visual photo">
+                    <a class="visit__zoom" href="{{ \App\Support\Media::url($seccion->imagen) }}" data-lightbox
+                        data-preview="{{ \App\Support\Media::largeUrl($seccion->imagen, $seccion->imagen_variants) }}"
+                        data-caption="{{ $seccion->imagen_alt }}"
+                        aria-label="Ampliar imagen{{ $seccion->imagen_alt ? ': ' . $seccion->imagen_alt : '' }}">
+                        <x-picture :src="$seccion->imagen" :variants="$seccion->imagen_variants" :alt="$seccion->imagen_alt ?? ''"
+                            sizes="(min-width: 960px) 55vw, 100vw" />
+                    </a>
+                </div>
+            @endif
 
-        {{-- Texto, datos 2×2 y horarios --}}
-        <div class="visit__content">
-            <span class="eyebrow">El taller</span>
-            <h2 class="section__title" id="visita-titulo">Horarios y <em>cómo llegar</em></h2>
-            <p class="section__desc">{{ $visita['intro'] }}</p>
+            {{-- Texto, datos 2×2 y horarios --}}
+            <div class="visit__content">
+                @if ($seccion?->etiqueta)
+                    <span class="eyebrow">{{ $seccion->etiqueta }}</span>
+                @endif
+                @if ($seccion?->titulo)
+                    <h2 class="section__title" id="visita-titulo">{{ \App\Support\Texto::enfasis($seccion->titulo) }}</h2>
+                @endif
+                @if ($seccion?->texto)
+                    <p class="section__desc">{{ $seccion->texto }}</p>
+                @endif
 
-            <dl class="visit__facts">
-                @foreach ($visita['datos'] as $dato)
-                    <div class="visit__fact">
-                        <dt>{{ $dato['valor'] }}</dt>
-                        <dd>{{ $dato['texto'] }}</dd>
+                @if (filled($seccion?->datos))
+                    <dl class="visit__facts">
+                        @foreach ($seccion->datos as $dato)
+                            <div class="visit__fact">
+                                <dt>{{ $dato['valor'] ?? '' }}</dt>
+                                <dd>{{ $dato['texto'] ?? '' }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
+
+                @if ($horarios->isNotEmpty())
+                    <dl class="visit__hours">
+                        @foreach ($horarios as $fila)
+                            <div class="visit__row">
+                                <dt>{{ $fila['dia'] }}</dt>
+                                <dd>{{ $fila['hora'] }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
+
+                @if ($direccion)
+                    <div class="visit__place">
+                        <p><strong>Dónde:</strong> {{ $direccion }}</p>
+                        <a class="btn btn--outline" href="{{ $mapa }}" target="_blank" rel="noopener">Ver la zona</a>
                     </div>
-                @endforeach
-            </dl>
-
-            <dl class="visit__hours">
-                @foreach ($visita['horarios'] as $fila)
-                    <div class="visit__row">
-                        <dt>{{ $fila['dia'] }}</dt>
-                        <dd>{{ $fila['hora'] }}</dd>
-                    </div>
-                @endforeach
-            </dl>
-
-            <div class="visit__place">
-                <p><strong>Dónde:</strong> {{ $visita['barrio'] }}</p>
-                <a class="btn btn--outline" href="{{ $visita['mapa'] }}" target="_blank" rel="noopener">Ver la zona</a>
+                @endif
             </div>
-        </div>
 
-    </div>
-</section>
+        </div>
+    </section>
+@endif

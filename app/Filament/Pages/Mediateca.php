@@ -11,6 +11,7 @@ use App\Models\Articulos\Articulos;
 use App\Models\CMSPaginas\Header;
 use App\Models\Galerias\Galeria;
 use App\Models\Galerias\GaleriaColeccion;
+use App\Models\Seccion;
 use App\Models\Servicios\Actividades;
 use App\Models\Servicios\Taller;
 use App\Support\Media;
@@ -113,6 +114,13 @@ class Mediateca extends Page
                 'campos' => ['background' => 'background_variants'],
                 'titulo' => fn (Header $r) => $r->title,
                 'editar' => fn (Header $r) => HeaderResource::getUrl('edit', ['record' => $r]),
+            ],
+            'secciones' => [
+                'label' => 'Secciones de la portada',
+                'model' => Seccion::class,
+                'campos' => ['imagen' => 'imagen_variants'],
+                'titulo' => fn (Seccion $r) => $r->titulo ?: ucfirst($r->clave),
+                'editar' => fn (Seccion $r) => AjustesWeb::getUrl(),
             ],
         ];
     }

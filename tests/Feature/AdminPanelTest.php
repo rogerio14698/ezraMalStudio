@@ -11,6 +11,7 @@ use App\Filament\Resources;
 use App\Filament\Resources\GaleriaColeccionResource\Pages\EditGaleriaColeccion;
 use App\Filament\Resources\GaleriaColeccionResource\RelationManagers\ElementosRelationManager;
 use App\Models\Contacto\ContactMessage;
+use App\Models\Seccion;
 use App\Models\CMSPaginas\Footer;
 use App\Models\CMSPaginas\Header;
 use App\Models\CMSPaginas\Nav;
@@ -160,10 +161,15 @@ class AdminPanelTest extends TestCase
                 'header.favicon' => UploadedFile::fake()->image('fav.png', 64, 64),
                 'footer.title' => 'ExitStudio',
                 'footer.phone' => '665 711 759',
+                'secciones.manifiesto.titulo' => 'Frase *grande* del estudio',
+                'secciones.manifiesto.etiquetas' => ['Pintura sin miedo'],
                 'menu' => [['label' => 'Talleres', 'url' => '#talleres', 'location' => 'header', 'is_active' => true]],
             ])
             ->call('save')
             ->assertHasNoFormErrors();
+
+        $this->assertSame('Frase *grande* del estudio', Seccion::where('clave', 'manifiesto')->value('titulo'));
+        $this->assertSame(1, Seccion::count());
 
         $header = Header::sole();
         $this->assertSame('Pinta *sin miedo*', $header->title);
@@ -175,6 +181,7 @@ class AdminPanelTest extends TestCase
         $this->get('/')
             ->assertSee('<em>sin miedo</em>', false)
             ->assertSee('wa.me/34665711759', false)
+            ->assertSee('<em>grande</em>', false)
             ->assertSee('navbar__logo', false)
             ->assertSee(Storage::disk(config('media.disk'))->url($header->favicon), false);
 

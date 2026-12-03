@@ -3,16 +3,20 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\FooterResource;
+use App\Filament\Support\Fields;
 use App\Models\CMSPaginas\Footer;
 use App\Models\CMSPaginas\Header;
 use App\Models\CMSPaginas\Nav;
+use App\Models\Seccion;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Tabs;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -41,7 +45,9 @@ class AjustesWeb extends Page implements HasForms
 {
     use InteractsWithForms;
 
-    private const HEADER_FIELDS = ['title', 'subtitle', 'description', 'cta_label', 'cta_url', 'logo', 'favicon'];
+    private const HEADER_FIELDS = ['title', 'subtitle', 'description', 'cta_label', 'cta_url', 'cta2_label', 'cta2_url', 'logo', 'favicon'];
+
+    private const SECCION_FIELDS = ['etiqueta', 'titulo', 'texto', 'imagen', 'imagen_alt', 'datos', 'etiquetas'];
 
     private const FOOTER_FIELDS = ['title', 'email', 'phone', 'address', 'google_maps_url', 'description', 'copyright', 'redes', 'horario'];
 
@@ -70,10 +76,13 @@ class AjustesWeb extends Page implements HasForms
         $this->form->fill([
             'header' => $header
                 ? Arr::only($header->attributesToArray(), self::HEADER_FIELDS)
-                : ['title' => 'El color no entiende de normas, *solo de expresión.*'],
+                : [],
             'footer' => $footer
                 ? Arr::only($footer->attributesToArray(), self::FOOTER_FIELDS)
                 : ['title' => config('app.name')],
+            'secciones' => Seccion::query()->get()->mapWithKeys(fn (Seccion $s) => [
+                $s->clave => Arr::only($s->attributesToArray(), self::SECCION_FIELDS),
+            ])->all(),
             'menu' => Nav::query()->orderBy('location')->orderBy('orden')->get()
                 ->map(fn (Nav $nav) => $nav->only(['id', 'label', 'url', 'location', 'open_in_new_tab', 'is_active']))
                 ->all(),
@@ -145,8 +154,17 @@ class AjustesWeb extends Page implements HasForms
                                         TextInput::make('header.cta_url')
                                             ->label('Enlace del botón principal')
                                             ->placeholder('#contacto')
-                                            ->helperText('Usa #seccion para saltar dentro de la página. Vacío = #contacto.')
+                                            ->helperText('Usa #seccion para saltar dentro de la página.')
                                             ->requiredWith('header.cta_label')
+                                            ->maxLength(255),
+                                        TextInput::make('header.cta2_label')
+                                            ->label('Texto del botón secundario')
+                                            ->placeholder('Horarios y talleres')
+                                            ->maxLength(255),
+                                        TextInput::make('header.cta2_url')
+                                            ->label('Enlace del botón secundario')
+                                            ->placeholder('#talleres')
+                                            ->requiredWith('header.cta2_label')
                                             ->maxLength(255),
                                     ]),
                             ]),
@@ -197,6 +215,77 @@ class AjustesWeb extends Page implements HasForms
                                             ->reorderable()
                                             ->addActionLabel('Añadir enlace')
                                             ->defaultItems(0),
+                                    ]),
+                            ]),
+
+                        Tabs\Tab::make('Secciones')
+                            ->icon('heroicon-o-rectangle-stack')
+                            ->schema([
+                                Placeholder::make('secciones_ayuda')
+                                    ->hiddenLabel()
+                                    ->content('Textos de cada bloque de la portada. Lo que vaya entre *asteriscos* sale en cursiva (y en rojo en los titulares). Una sección vacía no se muestra.'),
+
+                                Section::make('El taller (visita)')
+                                    ->description('Foto, textos y los 4 datos destacados. Los horarios y la dirección están en "Pie y contacto".')
+                                    ->collapsible()
+                                    ->columns(2)
+                                    ->schema([
+                                        ...$this->camposTexto('visita'),
+                                        Fields::image('secciones.visita.imagen', 'secciones', 'Foto grande del taller')->columnSpanFull(),
+                                        Fields::alt('secciones.visita.imagen_alt')->columnSpanFull(),
+                                        Repeater::make('secciones.visita.datos')
+                                            ->label('Datos destacados (se ven en 2 × 2)')
+                                            ->schema([
+                                                TextInput::make('valor')->label('Dato')->placeholder('2 h')->required()->maxLength(40),
+                                                TextInput::make('texto')->label('Explicación')->placeholder('por clase')->required()->maxLength(80),
+                                            ])
+                                            ->columns(2)
+                                            ->maxItems(4)
+                                            ->addActionLabel('Añadir dato')
+                                            ->defaultItems(0)
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make('Talleres')
+                                    ->description('Cabecera de la sección. Los talleres se gestionan en Contenido → Talleres.')
+                                    ->collapsible()
+                                    ->collapsed()
+                                    ->columns(2)
+                                    ->schema($this->camposTexto('talleres')),
+
+                                Section::make('Galería')
+                                    ->description('Cabecera de la sección. Las colecciones se gestionan en Galería → Colecciones.')
+                                    ->collapsible()
+                                    ->collapsed()
+                                    ->columns(2)
+                                    ->schema($this->camposTexto('galeria')),
+
+                                Section::make('Manifiesto')
+                                    ->description('La frase grande y las palabras clave de debajo.')
+                                    ->collapsible()
+                                    ->collapsed()
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('secciones.manifiesto.etiqueta')->label('Etiqueta pequeña')->maxLength(255),
+                                        Textarea::make('secciones.manifiesto.titulo')->label('Frase')->rows(3)->maxLength(255)->columnSpanFull(),
+                                        TagsInput::make('secciones.manifiesto.etiquetas')
+                                            ->label('Palabras clave')
+                                            ->placeholder('Escribe una palabra y pulsa Enter')
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make('Contacto')
+                                    ->description('Titular y texto sobre el formulario, y el texto del botón del menú (lleva a #contacto).')
+                                    ->collapsible()
+                                    ->collapsed()
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('secciones.contacto.titulo')->label('Titular')->maxLength(255),
+                                        TextInput::make('secciones.contacto.etiqueta')
+                                            ->label('Texto del botón del menú')
+                                            ->helperText('Vacío = el menú no muestra el botón.')
+                                            ->maxLength(60),
+                                        Textarea::make('secciones.contacto.texto')->label('Texto')->rows(3)->columnSpanFull(),
                                     ]),
                             ]),
 
@@ -279,6 +368,25 @@ class AjustesWeb extends Page implements HasForms
             ]);
     }
 
+    /** @return array<int, \Filament\Forms\Components\Component> */
+    private function camposTexto(string $clave): array
+    {
+        return [
+            TextInput::make("secciones.{$clave}.etiqueta")
+                ->label('Etiqueta pequeña')
+                ->helperText('Texto en mayúsculas sobre el titular. Opcional.')
+                ->maxLength(255),
+            TextInput::make("secciones.{$clave}.titulo")
+                ->label('Titular')
+                ->helperText('Lo que vaya entre *asteriscos* sale en cursiva roja.')
+                ->maxLength(255),
+            Textarea::make("secciones.{$clave}.texto")
+                ->label('Texto')
+                ->rows(3)
+                ->columnSpanFull(),
+        ];
+    }
+
     /** @return array<Action> */
     protected function getFormActions(): array
     {
@@ -300,6 +408,7 @@ class AjustesWeb extends Page implements HasForms
                 $footer->fill(Arr::only($data['footer'], self::FOOTER_FIELDS))->save();
 
                 $this->syncMenu($data['menu'] ?? []);
+                $this->guardarSecciones($data['secciones'] ?? []);
             });
 
             $this->mount();
@@ -339,6 +448,26 @@ class AjustesWeb extends Page implements HasForms
                     'orden' => $orden + 1,
                 ],
             );
+        }
+    }
+
+    /**
+     * Guarda cada sección con contenido. Una sección sin ningún dato y sin fila
+     * previa no se crea; si ya existía se actualiza para poder vaciarla.
+     *
+     * @param  array<string, array<string, mixed>>  $secciones
+     */
+    private function guardarSecciones(array $secciones): void
+    {
+        foreach (Seccion::CLAVES as $clave) {
+            $valores = Arr::only($secciones[$clave] ?? [], self::SECCION_FIELDS);
+            $seccion = Seccion::query()->where('clave', $clave)->first();
+
+            if (! $seccion && collect($valores)->filter(fn ($v) => filled($v))->isEmpty()) {
+                continue;
+            }
+
+            ($seccion ?? new Seccion(['clave' => $clave]))->fill($valores)->save();
         }
     }
 

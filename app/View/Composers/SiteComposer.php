@@ -8,6 +8,7 @@ use App\Models\CMSPaginas\Header;
 use App\Models\CMSPaginas\Nav;
 use App\Models\SEO\SeoPage;
 use App\Models\SEO\SeoSetting;
+use App\Models\Seccion;
 use App\Support\Media;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -25,13 +26,6 @@ use Illuminate\View\View;
  */
 class SiteComposer
 {
-    private const MENU_DEMO = [
-        ['texto' => 'Visítanos', 'href' => '#visita', 'nueva' => false],
-        ['texto' => 'Talleres', 'href' => '#talleres', 'nueva' => false],
-        ['texto' => 'Galería', 'href' => '#galeria', 'nueva' => false],
-        ['texto' => 'Manifiesto', 'href' => '#manifiesto', 'nueva' => false],
-    ];
-
     public function compose(View $view): void
     {
         try {
@@ -40,11 +34,12 @@ class SiteComposer
             $header = Header::current();
             $pagina = SeoPage::forKey($view->getData()['seoKey'] ?? 'home');
             $menu = Nav::query()->menu('header')->get();
+            $secciones = Seccion::query()->get()->keyBy('clave');
         } catch (\Throwable $e) {
             Log::error('No se pudieron cargar los datos globales del layout', ['error' => $e->getMessage()]);
             $seo = new SeoSetting(['site_name' => config('app.name')]);
             $footer = $header = $pagina = null;
-            $menu = collect();
+            $menu = $secciones = collect();
         }
 
         // SEO de la cabecera/pie como respaldo del SEO de la portada/contacto.
@@ -56,7 +51,8 @@ class SiteComposer
 
         $view->with([
             'estudio' => $this->estudio($footer, $header),
-            'menu' => $menu->isEmpty() ? self::MENU_DEMO : $menu->map(fn (Nav $nav) => [
+            'secciones' => $secciones,
+            'menu' => $menu->map(fn (Nav $nav) => [
                 'texto' => $nav->label,
                 'href' => $nav->url,
                 'nueva' => $nav->open_in_new_tab,
@@ -86,17 +82,13 @@ class SiteComposer
 
         return [
             'nombre' => $footer?->title ?: config('app.name'),
-            'lema' => $footer?->description ?: 'Taller de arte y creación',
             'email' => $footer?->email ?: config('mail.from.address'),
             'telefono' => $footer?->phone,
             'whatsapp' => $this->whatsapp($footer?->phone),
             'logo' => Media::url($header?->logo),
             'favicon' => Media::url($header?->favicon),
             'copyright' => $footer?->copyright,
-            'redes' => $redes ?: [
-                ['nombre' => 'Instagram', 'url' => '#'],
-                ['nombre' => 'TikTok', 'url' => '#'],
-            ],
+            'redes' => $redes,
         ];
     }
 
@@ -124,8 +116,7 @@ class SiteComposer
     {
         return [
             'title' => $seo->fullTitle($pagina?->meta_title ?: $respaldo?->seo_title),
-            'description' => $pagina?->meta_description ?: $respaldo?->seo_description ?: $seo->default_description
-                ?: 'Estudio de artes plásticas: óleo, acuarela, acrílico y técnica mixta para adultos e infancias.',
+            'description' => $pagina?->meta_description ?: $respaldo?->seo_description ?: $seo->default_description,
             'keywords' => $pagina?->meta_keywords ?: $seo->default_keywords,
             'robots' => $pagina && ! $pagina->is_indexable ? 'noindex, follow' : ($seo->robots ?: 'index, follow'),
             'canonical' => $pagina?->canonical_url ?: url()->current(),

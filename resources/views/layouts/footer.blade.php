@@ -16,11 +16,13 @@
 
         {{-- Bloque de cierre + formulario --}}
         <div class="footer__info">
-            <h2 class="footer__title">Reserva tu clase de <em>prueba</em></h2>
-            <p class="footer__text">
-                Escríbenos con tu edad (o la de tu peque) y la técnica que te apetece probar.
-                Te respondemos con los huecos libres de la semana.
-            </p>
+            @php($contacto = $secciones['contacto'] ?? null)
+            @if ($contacto?->titulo)
+                <h2 class="footer__title">{{ \App\Support\Texto::enfasis($contacto->titulo) }}</h2>
+            @endif
+            @if ($contacto?->texto)
+                <p class="footer__text">{{ $contacto->texto }}</p>
+            @endif
 
             @if (session('contacto_ok'))
                 <p class="contact-form__alert contact-form__alert--ok" role="status">{{ session('contacto_ok') }}</p>
@@ -115,22 +117,27 @@
                     @endif
                 </ul>
             </div>
-            <div class="footer__col">
-                <h3>Comunidad</h3>
-                <ul class="footer__socials">
-                    @foreach ($estudio['redes'] as $red)
-                        <li><a href="{{ $red['url'] }}" target="_blank" rel="noopener">{{ $red['nombre'] }}</a></li>
-                    @endforeach
-                </ul>
-            </div>
-            <div class="footer__col">
-                <h3>Navegación</h3>
-                <ul class="footer__socials">
-                    <li><a href="#visita">Horarios</a></li>
-                    <li><a href="#talleres">Talleres</a></li>
-                    <li><a href="#galeria">Galería</a></li>
-                </ul>
-            </div>
+            @if ($estudio['redes'])
+                <div class="footer__col">
+                    <h3>Comunidad</h3>
+                    <ul class="footer__socials">
+                        @foreach ($estudio['redes'] as $red)
+                            <li><a href="{{ $red['url'] }}" target="_blank" rel="noopener">{{ $red['nombre'] }}</a></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+            @if ($menu)
+                <div class="footer__col">
+                    <h3>Navegación</h3>
+                    <ul class="footer__socials">
+                        @foreach ($menu as $item)
+                            <li><a href="{{ $item['href'] }}"
+                                    @if ($item['nueva']) target="_blank" rel="noopener" @endif>{{ $item['texto'] }}</a></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
 
     </div>

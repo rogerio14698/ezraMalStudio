@@ -14,6 +14,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Database\Seeders\FooterSeeder;
+use Database\Seeders\GaleriaSeeder;
+use Database\Seeders\HeaderSeeder;
+use Database\Seeders\NavSeeder;
+use Database\Seeders\SeccionSeeder;
+use Database\Seeders\TallerSeeder;
 use Tests\TestCase;
 
 /**
@@ -37,9 +43,50 @@ class PublicSiteTest extends TestCase
         ], $cambios);
     }
 
-    public function test_la_portada_usa_el_contenido_de_ejemplo_si_el_panel_esta_vacio(): void
+    public function test_la_portada_no_muestra_contenido_estatico_si_el_panel_esta_vacio(): void
     {
-        $this->get('/')->assertOk()->assertSee('Óleo y veladuras')->assertSee('contacto-website', false);
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('contacto-website', false)
+            ->assertDontSee('Óleo y veladuras')
+            ->assertDontSee('El color no entiende de normas')
+            ->assertDontSee('id="galeria"', false)
+            ->assertDontSee('id="talleres"', false);
+    }
+
+    public function test_los_seeders_cargan_toda_la_portada_con_la_imagen_de_muestra(): void
+    {
+        Storage::fake(config('media.disk'));
+        config(['media.avif' => false]);
+
+        $this->seed([
+            HeaderSeeder::class,
+            FooterSeeder::class,
+            NavSeeder::class,
+            SeccionSeeder::class,
+            TallerSeeder::class,
+            GaleriaSeeder::class,
+        ]);
+
+        $disco = Storage::disk(config('media.disk'));
+        $galeria = Galeria::query()->first();
+
+        // La imagen de muestra se copia al disco de medios y se generan sus versiones.
+        $disco->assertExists($galeria->image);
+        $this->assertNotEmpty($galeria->image_variants['sources']['webp']);
+        $this->assertSame(6, Galeria::count());
+        $this->assertSame(6, Taller::count());
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<em>solo de expresión.</em>', false)
+            ->assertSee('Óleo y veladuras')
+            ->assertSee('Obra reciente')
+            ->assertSee('2 h')
+            ->assertSee('Martes a viernes')
+            ->assertSee('<em>y el juego, una herramienta.</em>', false)
+            ->assertSee('wa.me/34666666666', false)
+            ->assertSee('data-lightbox', false);
     }
 
     public function test_la_portada_muestra_talleres_y_galeria_del_panel(): void

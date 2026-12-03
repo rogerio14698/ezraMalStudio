@@ -170,7 +170,6 @@ export function initGalleryFilters() {
     const grid = document.querySelector('[data-gallery]');
     if (!bar || !grid) return;
 
-    const description = document.querySelector('[data-gallery-desc]');
     const chips = bar.querySelectorAll('[data-filter]');
 
     bar.hidden = false;
@@ -180,15 +179,9 @@ export function initGalleryFilters() {
             const filter = chip.dataset.filter;
 
             chips.forEach((other) => other.setAttribute('aria-pressed', String(other === chip)));
-            grid.querySelectorAll('[data-coleccion]').forEach((item) => {
-                item.hidden = filter !== 'todas' && item.dataset.coleccion !== filter;
+            grid.querySelectorAll('[data-coleccion]').forEach((collection) => {
+                collection.hidden = filter !== 'todas' && collection.dataset.coleccion !== filter;
             });
-
-            if (description) {
-                const text = filter === 'todas' ? '' : chip.dataset.desc || '';
-                description.textContent = text;
-                description.hidden = !text;
-            }
         }),
     );
 }

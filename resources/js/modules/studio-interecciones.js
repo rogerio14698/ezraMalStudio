@@ -1,4 +1,5 @@
 export function initStudioInteractions() {
+    
     // 1. Menú móvil
     const navToggle = document.getElementById('navToggle');
     const navMenu = document.getElementById('navMenu');

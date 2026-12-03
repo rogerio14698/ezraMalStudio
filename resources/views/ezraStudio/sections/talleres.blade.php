@@ -99,63 +99,49 @@
 @endphp
 
 <section class="section services" id="talleres" aria-labelledby="talleres-titulo">
-    <div class="container">
+    <div class="container services__layout">
 
-        {{-- Cabecera de la sección --}}
-        <div class="section__header">
-            <h2 class="section__title" id="talleres-titulo">Talleres por técnica y edad</h2>
+        {{-- Columna izquierda: titular, texto y pestañas --}}
+        <div class="services__intro">
+            <span class="eyebrow">Qué vas a aprender</span>
+            <h2 class="section__title" id="talleres-titulo">Talleres por técnica <em>y edad</em></h2>
             <p class="section__desc">Grupos de 8 personas como máximo, con seguimiento según tu nivel.</p>
-        </div>
 
-        {{-- Pestañas --}}
-        <div class="services__tabs" role="tablist" aria-label="Público">
-            @foreach ($grupos as $i => $grupo)
-                <button class="services__tab" type="button" role="tab" id="tab-{{ $grupo['id'] }}"
-                    data-tab="{{ $grupo['id'] }}" aria-controls="panel-{{ $grupo['id'] }}"
-                    aria-selected="{{ $i === 0 ? 'true' : 'false' }}">
-                    {{ $grupo['pestana'] }}
-                </button>
-            @endforeach
-        </div>
-
-        {{-- Paneles con tarjetas --}}
-        @foreach ($grupos as $i => $grupo)
-            <div class="services__grid" role="tabpanel" id="panel-{{ $grupo['id'] }}" data-panel="{{ $grupo['id'] }}"
-                aria-labelledby="tab-{{ $grupo['id'] }}" @if ($i !== 0) hidden @endif>
-                @foreach ($grupo['items'] as $taller)
-                    <article class="service-card">
-                        @if ($taller['imagen'])
-                            <div class="service-card__media photo">
-                                @if (!empty($taller['imagen_variants']))
-                                    <x-picture :src="$taller['imagen']" :variants="$taller['imagen_variants']"
-                                        :alt="$taller['imagen_alt']"
-                                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
-                                @else
-                                    <img src="{{ \App\Support\Media::url($taller['imagen']) }}" alt="{{ $taller['imagen_alt'] }}"
-                                        width="800" height="600" loading="lazy" decoding="async">
-                                @endif
-                            </div>
-                        @endif
-                        <div class="service-card__body">
-                            @if ($taller['etiqueta'])
-                                <span class="service-card__tag">{{ $taller['etiqueta'] }}</span>
-                            @endif
-                            <h3 class="service-card__title">{{ $taller['titulo'] }}</h3>
-                            @if ($taller['texto'])
-                                <p class="service-card__text">{{ $taller['texto'] }}</p>
-                            @endif
-                            @if ($taller['puntos'])
-                                <ul class="service-card__list">
-                                    @foreach ($taller['puntos'] as $punto)
-                                        <li>{{ $punto }}</li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                        </div>
-                    </article>
+            <div class="services__tabs" role="tablist" aria-label="Público">
+                @foreach ($grupos as $i => $grupo)
+                    <button class="services__tab" type="button" role="tab" id="tab-{{ $grupo['id'] }}"
+                        data-tab="{{ $grupo['id'] }}" aria-controls="panel-{{ $grupo['id'] }}"
+                        aria-selected="{{ $i === 0 ? 'true' : 'false' }}">
+                        {{ $grupo['pestana'] }}
+                    </button>
                 @endforeach
             </div>
-        @endforeach
+        </div>
+
+        {{-- Columna derecha: lista numerada con líneas --}}
+        <div class="services__panels">
+            @foreach ($grupos as $i => $grupo)
+                <ol class="services__list" role="tabpanel" id="panel-{{ $grupo['id'] }}" data-panel="{{ $grupo['id'] }}"
+                    aria-labelledby="tab-{{ $grupo['id'] }}" @if ($i !== 0) hidden @endif>
+                    @foreach ($grupo['items'] as $taller)
+                        <li class="service-item">
+                            <span class="service-item__num" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
+                            <div class="service-item__body">
+                                <h3 class="service-item__title">{{ $taller['titulo'] }}</h3>
+                                @if ($taller['texto'])
+                                    <p class="service-item__text">{{ $taller['texto'] }}</p>
+                                @endif
+                                @if ($taller['etiqueta'] || $taller['puntos'])
+                                    <p class="service-item__meta">
+                                        {{ collect([$taller['etiqueta'], ...$taller['puntos']])->filter()->implode(' · ') }}
+                                    </p>
+                                @endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            @endforeach
+        </div>
 
     </div>
 </section>

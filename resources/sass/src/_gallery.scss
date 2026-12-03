@@ -2,8 +2,6 @@
 
 // ======================= Galería (sections/galeria.blade.php) =======================
 .gallery {
-    background-color: $color-surface-alt;
-
     &__grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);

@@ -28,6 +28,10 @@
                 <a href="{{ $item['href'] }}" class="navbar__link"
                     @if ($item['nueva']) target="_blank" rel="noopener" @endif>{{ $item['texto'] }}</a>
             @endforeach
+            @if ($estudio['telefono'])
+                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $estudio['telefono']) }}" class="navbar__link navbar__phone">{{ $estudio['telefono'] }}</a>
+            @endif
+
             <a href="#contacto" class="btn btn--primary navbar__cta">Reservar clase de prueba</a>
         </nav>
 

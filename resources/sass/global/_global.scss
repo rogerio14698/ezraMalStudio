@@ -63,13 +63,40 @@ ul {
         font-size: clamp(2rem, 4vw, 3.1rem);
         font-weight: 400;
         line-height: 1.15;
+        letter-spacing: -0.02em;
         margin-bottom: 1rem;
+
+        em {
+            font-style: italic;
+            color: $color-red;
+        }
     }
 
     &__desc {
         color: $color-ink-muted;
         font-size: 1.05rem;
         max-width: 560px;
+    }
+}
+
+// ======================= Etiqueta de sección =======================
+// Texto pequeño en mayúsculas con una línea delante: introduce cada sección.
+.eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: $color-ink-muted;
+
+    &::before {
+        content: '';
+        width: 2rem;
+        height: 1px;
+        background-color: currentColor;
     }
 }
 
@@ -108,7 +135,7 @@ ul {
 }
 
 :focus-visible {
-    outline: 2px solid $color-cobalt;
+    outline: 2px solid $color-blue;
     outline-offset: 3px;
 }
 

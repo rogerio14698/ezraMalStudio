@@ -4,47 +4,30 @@
 .hero {
     display: flex;
     align-items: center;
-    min-height: calc(100svh - 76px); // ocupa la primera pantalla
-    padding-block: clamp(2.5rem, 6vw, 5rem);
+    min-height: min(calc(100svh - 76px), 46rem);
+    padding-block: clamp(3rem, 8vw, 6rem);
 
-    &__grid {
-        display: grid;
-        grid-template-columns: 1.1fr 0.9fr;
-        gap: clamp(2rem, 5vw, 4.5rem);
-        align-items: center;
-
-        @media (max-width: 900px) {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    &__eyebrow {
-        display: inline-block;
-        margin-bottom: 1.25rem;
-        font-size: 0.8rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: $color-terracotta;
+    &__content {
+        max-width: 56rem;
     }
 
     &__title {
         font-family: $font-display;
-        font-size: clamp(2.6rem, 5.5vw, 4.4rem);
+        font-size: clamp(2.75rem, 7.5vw, 5.75rem);
         font-weight: 400;
-        line-height: 1.08;
-        letter-spacing: -0.02em;
-        margin-bottom: 1.5rem;
+        line-height: 1.04;
+        letter-spacing: -0.03em;
+        margin-bottom: 1.75rem;
 
         em {
             font-style: italic;
-            color: $color-terracotta;
+            color: $color-red;
         }
     }
 
     &__subtitle {
         max-width: 540px;
-        margin-bottom: 2rem;
+        margin-bottom: 2.25rem;
         font-size: clamp(1.05rem, 1.4vw, 1.2rem);
         color: $color-ink-muted;
     }
@@ -53,40 +36,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: 1rem;
-        margin-bottom: 2.5rem;
-    }
-
-    // Datos cortos (8 personas, 5+ años...)
-    &__facts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 2rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid $color-border;
-
-        dt {
-            font-family: $font-display;
-            font-size: 2rem;
-            line-height: 1;
-        }
-
-        dd {
-            margin-top: 0.35rem;
-            font-size: 0.85rem;
-            color: $color-ink-muted;
-        }
-    }
-
-    &__visual img {
-        width: 100%;
-        aspect-ratio: 4 / 5;
-        object-fit: cover;
-        //border-radius: $radius-lg;
-        box-shadow: 0 10px 20px rgba($color-ink, 0.12);
-
-        @media (max-width: 900px) {
-            aspect-ratio: 4 / 3;
-        }
     }
 }
 

@@ -57,15 +57,15 @@
         padding: 1.5rem;
         border: 1px solid $color-border;
         border-radius: $radius-md;
-        background-color: $color-surface;
+        background-color: transparent;
     }
 
     &__pdf-badge {
         align-self: flex-start;
         padding: 0.25rem 0.5rem;
         border-radius: $radius-sm;
-        background-color: $color-terracotta;
-        color: $color-surface;
+        background-color: $color-red;
+        color: $color-white;
         font-size: 0.75rem;
         font-weight: 600;
         letter-spacing: 0.05em;
@@ -91,7 +91,7 @@
     }
 
     &__pdf-download {
-        color: $color-cobalt;
+        color: $color-blue;
         font-weight: 500;
         text-decoration: underline;
     }

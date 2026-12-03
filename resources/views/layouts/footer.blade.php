@@ -16,7 +16,7 @@
 
         {{-- Bloque de cierre + formulario --}}
         <div class="footer__info">
-            <h2 class="footer__title">Reserva tu clase de prueba</h2>
+            <h2 class="footer__title">Reserva tu clase de <em>prueba</em></h2>
             <p class="footer__text">
                 Escríbenos con tu edad (o la de tu peque) y la técnica que te apetece probar.
                 Te respondemos con los huecos libres de la semana.

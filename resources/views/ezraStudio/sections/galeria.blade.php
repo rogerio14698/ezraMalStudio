@@ -27,7 +27,8 @@
     <div class="container">
 
         <div class="section__header">
-            <h2 class="section__title" id="galeria-titulo">Obra del estudio y del taller</h2>
+            <span class="eyebrow">Galería</span>
+            <h2 class="section__title" id="galeria-titulo">Obra del estudio <em>y del taller</em></h2>
             <p class="section__desc">Trabajos del alumnado y sesiones en el taller.</p>
         </div>
 

@@ -19,7 +19,7 @@
 <section class="section manifesto" id="manifiesto" aria-labelledby="manifiesto-titulo">
     <div class="container manifesto__inner">
 
-        <h2 class="manifesto__eyebrow" id="manifiesto-titulo">{{ $manifiesto['titulo'] }}</h2>
+        <h2 class="eyebrow" id="manifiesto-titulo">{{ $manifiesto['titulo'] }}</h2>
 
         <p class="manifesto__quote">
             {{ $manifiesto['frase'] }} <em>{{ $manifiesto['frase_destacada'] }}</em>

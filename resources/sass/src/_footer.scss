@@ -3,7 +3,7 @@
 // ======================= Pie / contacto (layouts/footer.blade.php) =======================
 .footer {
     padding-block: clamp(4rem, 8vw, 6.5rem) 2rem;
-    background-color: $color-ink;
+    background-color: $color-blue;
     color: $color-bg;
 
     &__grid {
@@ -24,6 +24,12 @@
         font-size: clamp(2rem, 4vw, 3.2rem);
         font-weight: 400;
         line-height: 1.1;
+        letter-spacing: -0.02em;
+
+        em {
+            font-style: italic;
+            color: $color-pink;
+        }
     }
 
     &__text {
@@ -44,7 +50,7 @@
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.12em;
-        color: $color-ochre;
+        color: $color-pink;
     }
 
     &__socials a {

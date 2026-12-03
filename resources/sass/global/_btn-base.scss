@@ -32,11 +32,11 @@ button {
     }
 
     &--primary {
-        background-color: $color-ink;
-        color: $color-bg;
+        background-color: $color-red;
+        color: $color-white;
 
         &:hover {
-            background-color: $color-terracotta;
+            background-color: $color-ink;
         }
     }
 
@@ -55,7 +55,7 @@ button {
         color: $color-ink;
 
         &:hover {
-            background-color: $color-ochre;
+            background-color: $color-pink;
         }
     }
 

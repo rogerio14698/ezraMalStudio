@@ -1,17 +1,16 @@
-// Paleta cromática: Lienzo cálido + Tinta profunda + Acentos artísticos
-$color-bg: #F9F6F0;
-$color-surface: #FFFFFF;
-$color-surface-alt: #F1ECE1;
-$color-ink: #181715;
-$color-ink-muted: #57534E;
+// Paleta (AGENTS.md §5): crema 70 %, tinta 20 %, acentos 10 %
+$color-bg: #EAEAE2;
+$color-red: #CA0001;
+$color-blue: #0211E5;
+$color-pink: #F4BEE0;
+$color-ink: #141414;
+$color-white: #FFFFFF;
 
-// Acentos expresivos
-$color-terracotta: #E05A47;
-$color-cobalt: #2B4C7E;
-$color-ochre: #E6A82E;
-$color-lavender: #8B72BE;
-
-$color-border: rgba(24, 23, 21, 0.12);
+// Derivados: solo transparencias de la tinta o alias de la paleta
+$color-surface: $color-white;
+$color-surface-alt: $color-pink;
+$color-ink-muted: rgba($color-ink, 0.72);
+$color-border: rgba($color-ink, 0.14);
 
 // Tipografía
 $font-display: 'Fraunces', Georgia, serif;
